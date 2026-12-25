@@ -107,7 +107,7 @@ app.post('/api/vault/entries', auth, async (req, res) => {
 });
 
 
-app.use(express.static(path.join(__dirname, "..", "public")));
+app.use(express.static(path.join(__dirname, "public")));
 
 app.get("/api/health", async (_req, res) => {
   try {
