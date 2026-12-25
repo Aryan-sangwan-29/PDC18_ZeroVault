@@ -1,0 +1,28 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS vault_meta (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  kdf_salt TEXT NOT NULL,
+  iterations INTEGER NOT NULL DEFAULT 210000,
+  verifier_iv TEXT NOT NULL,
+  verifier_ct TEXT NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS vault_entries (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  username TEXT NOT NULL,
+  origin TEXT NOT NULL DEFAULT '',
+  iv TEXT NOT NULL,
+  ciphertext TEXT NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW(),
+  deleted BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (user_id, id)
+);

@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body{width:310px;margin:0;padding:14px;background:#0d0f14;color:#f3f4f6;font-family:system-ui,sans-serif}
+    input,button{width:100%;box-sizing:border-box;padding:9px 10px;margin-top:8px;border-radius:8px;border:1px solid #2b303c;background:#161a23;color:#fff}
+    button{background:#eab308;color:#111;font-weight:700;border:none;cursor:pointer}
+    .row{display:flex;gap:6px}
+    small{color:#9ca3af;display:block;margin-top:6px}
+  </style>
+</head>
+<body>
+  <h3 style="margin:0">ZeroVault</h3>
+  <input id="apiUrl" placeholder="https://your-app.vercel.app" />
+  <input id="email" type="email" placeholder="Account email" />
+  <input id="password" type="password" placeholder="Account password" />
+  <div class="row">
+    <button id="loginBtn" type="button">Login</button>
+    <button id="regBtn" type="button">Register</button>
+  </div>
+  <input id="masterPass" type="password" placeholder="Master password (unlock vault)" />
+  <button id="unlockBtn" type="button">Unlock Vault</button>
+  <small id="status">Not connected</small>
+  <script src="popup.js"></script>
+</body>
+</html>
