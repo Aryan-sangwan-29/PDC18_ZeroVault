@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const bcrypt = require('bcryptjs');
@@ -101,6 +102,22 @@ app.post('/api/vault/entries', auth, async (req, res) => {
     [req.user.uid, id, title, username, origin, iv, ciphertext, Boolean(deleted)]
   );
   res.status(201).json({ ok: true });
+});
+
+
+app.use(express.static(path.join(__dirname, "..", "public")));
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ ok: true, db: "connected" });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(__dirname, "..", "public", "index.html"));
 });
 
 if (require.main === module) {
