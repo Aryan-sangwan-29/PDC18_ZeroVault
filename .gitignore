@@ -1,0 +1,5 @@
+node_modules/
+zerovault.db
+*.db-wal
+*.db-shm
+.env

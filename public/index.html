@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZeroVault — Offline Encrypted Vault</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <h1>ZeroVault</h1>
+        <small id="statusText">Locked (Zero-Knowledge, Offline)</small>
+      </div>
+      <div class="row">
+        <button id="exportBtn" class="btn ghost" type="button">Export Backup</button>
+        <label class="btn ghost">Sync / Import <input id="importInput" type="file" accept=".json" hidden /></label>
+        <button id="lockBtn" class="btn danger" type="button" hidden>Lock</button>
+      </div>
+    </header>
+
+    <section id="authCard" class="card center-card">
+      <h2 id="authTitle">Unlock ZeroVault</h2>
+      <p class="muted">All data is encrypted client-side via PBKDF2 + AES-GCM before storage.</p>
+      <form id="authForm" class="stack">
+        <input id="masterPass" type="password" placeholder="Master Password (min 8 chars)" minlength="8" required />
+        <button class="btn primary" type="submit" id="authSubmit">Unlock Vault</button>
+      </form>
+    </section>
+
+    <section id="vaultSection" hidden>
+      <div class="vault-grid">
+        <div>
+          <form id="entryForm" class="card grid">
+            <input name="title" placeholder="Service (e.g. GitHub)" required />
+            <input name="username" placeholder="Username / Email" required />
+            <input name="url" placeholder="https://..." />
+            <input name="secret" type="password" placeholder="Password / Secret" required />
+            <button class="btn primary full" type="submit">+ Add New Entry</button>
+          </form>
+          <input id="searchInput" class="search-box" placeholder="Search saved vault entries..." />
+          <div id="entriesList" class="stack"></div>
+        </div>
+        <aside class="card arch-box">
+          <h3>Zero-Knowledge Architecture</h3>
+          <div class="arch-grid">
+            <div class="tile"><strong>PBKDF2</strong><small>Key Derivation</small></div>
+            <div class="tile"><strong>AES-GCM</strong><small>256-bit Encryption</small></div>
+            <div class="tile"><strong>SQLite</strong><small>Local Vault DB</small></div>
+            <div class="tile"><strong>Zero Server</strong><small>Offline First</small></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
