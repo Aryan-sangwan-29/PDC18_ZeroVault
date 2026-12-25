@@ -6,10 +6,12 @@ const jwt = require('jsonwebtoken');
 const { Pool } = require('pg');
 
 const app = express();
-const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
-});
+const dbUrl = process.env.DATABASE_URL || process.env.POSTGRES_URL || process.env.STORAGE_URL;
+const pool = new Pool(
+  dbUrl
+    ? { connectionString: dbUrl, ssl: { rejectUnauthorized: false } }
+    : { host: "127.0.0.1", port: 5432 }
+);
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-in-vercel';
 
