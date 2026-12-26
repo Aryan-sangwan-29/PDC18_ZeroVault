@@ -68,6 +68,32 @@ async function apiFetch(path, opts = {}) {
     } catch (_) {}
   }
 
+
+  async function persistSessionKey(key) {
+    await persistSessionKey(key);
+    try {
+      const jwk = await crypto.subtle.exportKey("jwk", key);
+      await chrome.storage.session.set({ zvSessionJwk: jwk });
+    } catch (_) {}
+  }
+  async function getSessionKey() {
+    if (typeof sessionKey !== "undefined" && sessionKey) return sessionKey;
+    try {
+      const data = await chrome.storage.session.get("zvSessionJwk");
+      if (data?.zvSessionJwk) {
+        sessionKey = await crypto.subtle.importKey(
+          "jwk",
+          data.zvSessionJwk,
+          { name: "AES-GCM", length: 256 },
+          true,
+          ["encrypt", "decrypt"]
+        );
+        return sessionKey;
+      }
+    } catch (_) {}
+    return null;
+  }
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     try {
