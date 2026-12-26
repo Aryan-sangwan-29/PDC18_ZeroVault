@@ -22,9 +22,9 @@ async function auth(mode) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password })
     });
-    const text = await r.text();
+    const raw = await r.text();
     let data = {};
-    try { data = JSON.parse(text); } catch { data = { error: text || `HTTP ${r.status}` }; }
+    try { data = JSON.parse(raw); } catch { data = { error: raw.slice(0, 140) || `HTTP ${r.status}` }; }
     if (!r.ok) {
       $('status').textContent = data.error || `Auth failed (${r.status})`;
       return;
@@ -46,8 +46,12 @@ $('unlockBtn').onclick = async () => {
     return;
   }
   $('status').textContent = 'Unlocking...';
-  const res = await chrome.runtime.sendMessage({ type: 'UNLOCK_VAULT', masterPass });
-  $('status').textContent = res?.ok ? 'Vault unlocked in session' : (res?.error || 'Unlock failed');
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'UNLOCK_VAULT', masterPass });
+    $('status').textContent = res?.ok ? 'Vault unlocked in session' : (res?.error || 'Unlock failed');
+  } catch (err) {
+    $('status').textContent = `Unlock error: ${err.message}`;
+  }
 };
 
 loadCfg();
