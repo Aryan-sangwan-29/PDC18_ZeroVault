@@ -42,6 +42,32 @@ async function apiFetch(path, opts = {}) {
   return r.json();
 }
 
+
+  async function getSessionKey() {
+    if (typeof sessionKey !== 'undefined' && sessionKey) return sessionKey;
+    try {
+      const data = await chrome.storage.session.get('zvSessionJwk');
+      if (data?.zvSessionJwk) {
+        sessionKey = await crypto.subtle.importKey(
+          'jwk',
+          data.zvSessionJwk,
+          { name: 'AES-GCM', length: 256 },
+          true,
+          ['encrypt', 'decrypt']
+        );
+        return sessionKey;
+      }
+    } catch (_) {}
+    return null;
+  }
+  async function setSessionKey(key) {
+    await setSessionKey(key);
+    try {
+      const jwk = await crypto.subtle.exportKey('jwk', key);
+      await chrome.storage.session.set({ zvSessionJwk: jwk });
+    } catch (_) {}
+  }
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
     try {
@@ -55,19 +81,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
             method: 'POST',
             body: JSON.stringify({ kdf_salt: salt, iterations: 210000, verifier_iv: v.iv, verifier_ct: v.ciphertext })
           });
-          sessionKey = key;
+          await setSessionKey(key);
           return sendResponse({ ok: true });
         }
         const key = await deriveKey(msg.masterPass, metaRes.meta.kdf_salt, metaRes.meta.iterations);
         const check = await decryptSecret(key, metaRes.meta.verifier_iv, metaRes.meta.verifier_ct);
         if (check !== 'ZV_OK') throw new Error('Wrong master password');
-        sessionKey = key;
+        await setSessionKey(key);
         return sendResponse({ ok: true });
       }
 
       if (msg.type === 'SAVE_CREDENTIAL') {
-        if (!sessionKey) return sendResponse({ ok: false, error: 'Vault locked' });
-        const encData = await encryptSecret(sessionKey, msg.password);
+        const activeKey = await getSessionKey();
+          if (!activeKey) return sendResponse({ ok: false, error: 'Vault locked' });
+        const encData = await encryptSecret(activeKey, msg.password);
         await apiFetch('/api/vault/entries', {
           method: 'POST',
           body: JSON.stringify({
@@ -83,12 +110,13 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
 
       if (msg.type === 'GET_MATCHES') {
-        if (!sessionKey) return sendResponse({ ok: false, entries: [] });
+        const activeKey = await getSessionKey();
+          if (!activeKey) return sendResponse({ ok: false, error: 'Vault locked', entries: [] });
         const { entries } = await apiFetch(`/api/vault/entries?origin=${encodeURIComponent(msg.origin)}`);
         const out = [];
         for (const e of entries) {
           try {
-            out.push({ id: e.id, username: e.username, password: await decryptSecret(sessionKey, e.iv, e.ciphertext) });
+            out.push({ id: e.id, username: e.username, password: await decryptSecret(activeKey, e.iv, e.ciphertext) });
           } catch {}
         }
         return sendResponse({ ok: true, entries: out });

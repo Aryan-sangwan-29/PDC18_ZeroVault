@@ -25,7 +25,9 @@
 
   bar.querySelector('#zvFillBtn').onclick = async () => {
     const res = await chrome.runtime.sendMessage({ type: 'GET_MATCHES', origin });
-    if (!res?.ok || !res.entries?.length) return alert('ZeroVault: Unlock vault or no saved match for this site.');
+    if (!res?.ok || !res.entries?.length) {
+      return alert('ZeroVault: ' + (res?.error || 'Unlock vault or no saved match for this site.'));
+    }
     const match = res.entries[0];
     if (userInput) {
       userInput.value = match.username;
@@ -50,11 +52,17 @@
         username: userInput ? userInput.value : '',
         password: passInput.value
       });
-      showToast(res?.ok ? 'ZeroVault: Saved' : 'ZeroVault: Unlock vault to save');
-    } catch (_) {
-      showToast('ZeroVault: Save failed');
+      showToast(res?.ok ? 'ZeroVault: Saved' : 'ZeroVault: ' + (res?.error || 'Unlock vault to save'));
+    } catch (err) {
+      showToast('ZeroVault: Save failed (' + (err?.message || 'error') + ')');
     } finally {
-      if (typeof formEl.submit === 'function') formEl.submit();
+      setTimeout(() => {
+        if (formEl && typeof formEl.submit === 'function') {
+          try {
+            HTMLFormElement.prototype.submit.call(formEl);
+          } catch (_) {}
+        }
+      }, 350);
     }
   });
 })();
