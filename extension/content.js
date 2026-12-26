@@ -26,7 +26,9 @@
     passInput.dispatchEvent(new Event('input', { bubbles: true }));
   };
 
-  form.addEventListener('submit', async () => {
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formEl = e.currentTarget;
     if (!passInput.value) return;
     await chrome.runtime.sendMessage({
       type: 'SAVE_CREDENTIAL',
