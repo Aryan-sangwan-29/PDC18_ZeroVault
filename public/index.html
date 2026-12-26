@@ -57,165 +57,7 @@
     .hide { display: none !important; }
   </style>
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
-<style id="zv-security-theme">
-  :root {
-    --bg: #05080d;
-    --surface: rgba(11, 17, 27, 0.92);
-    --surface-2: #070d16;
-    --border: rgba(0, 255, 157, 0.22);
-    --border-strong: rgba(0, 255, 157, 0.55);
-    --accent: #00ff9d;
-    --accent-2: #38bdf8;
-    --danger: #ff4d6d;
-    --text: #e6fff5;
-    --muted: #7f9bb3;
-  }
-
-  body {
-    background-color: var(--bg) !important;
-    background-image:
-      radial-gradient(circle at 15% 10%, rgba(0, 255, 157, 0.08), transparent 36%),
-      radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.08), transparent 38%),
-      linear-gradient(rgba(0, 255, 157, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 255, 157, 0.03) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px !important;
-    color: var(--text) !important;
-    font-family: "Space Grotesk", system-ui, sans-serif !important;
-  }
-
-  h1, h2, h3 {
-    font-family: "JetBrains Mono", monospace !important;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--accent) !important;
-    text-shadow: 0 0 18px rgba(0, 255, 157, 0.28);
-  }
-
-  .sub, .badge, #zvMsg, #zvAuditLog, #zvHealthSummary {
-    font-family: "JetBrains Mono", monospace !important;
-  }
-
-  .badge {
-    color: var(--accent-2) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35);
-    background: rgba(56, 189, 248, 0.08);
-    padding: 5px 10px;
-    border-radius: 6px;
-    letter-spacing: 0.04em;
-  }
-
-  .card {
-    background: var(--surface) !important;
-    border: 1px solid var(--border) !important;
-    box-shadow: 0 0 0 1px rgba(0, 255, 157, 0.05), 0 18px 40px rgba(0, 0, 0, 0.55) !important;
-    backdrop-filter: blur(8px);
-    border-radius: 12px !important;
-  }
-
-  .file-card {
-    background: var(--surface-2) !important;
-    border: 1px solid rgba(56, 189, 248, 0.2) !important;
-    border-radius: 10px !important;
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-  .file-card:hover {
-    border-color: var(--border-strong) !important;
-    transform: translateY(-1px);
-  }
-
-  input, textarea {
-    font-family: "JetBrains Mono", monospace !important;
-    background: #04070c !important;
-    border: 1px solid rgba(127, 155, 179, 0.28) !important;
-    color: var(--text) !important;
-    border-radius: 8px !important;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-  input:focus, textarea:focus {
-    outline: none !important;
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 3px rgba(0, 255, 157, 0.14) !important;
-  }
-
-  button {
-    font-family: "JetBrains Mono", monospace !important;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    transition: all 0.18s ease !important;
-  }
-
-  .btn-primary {
-    background: linear-gradient(135deg, #00ff9d 0%, #00d4aa 100%) !important;
-    color: #03100b !important;
-    font-weight: 700 !important;
-    box-shadow: 0 0 18px rgba(0, 255, 157, 0.22);
-  }
-  .btn-primary:hover {
-    filter: brightness(1.08);
-    box-shadow: 0 0 24px rgba(0, 255, 157, 0.4);
-  }
-
-  .btn-dark {
-    background: rgba(15, 23, 38, 0.9) !important;
-    color: var(--accent-2) !important;
-    border: 1px solid rgba(56, 189, 248, 0.35) !important;
-  }
-  .btn-dark:hover {
-    border-color: var(--accent-2) !important;
-    background: rgba(56, 189, 248, 0.12) !important;
-  }
-
-  .btn-danger {
-    background: rgba(255, 77, 109, 0.08) !important;
-    color: var(--danger) !important;
-    border: 1px solid rgba(255, 77, 109, 0.4) !important;
-  }
-  .btn-danger:hover {
-    background: rgba(255, 77, 109, 0.2) !important;
-  }
-
-  .cust-btn {
-    background: #070d16 !important;
-    border: 1px solid rgba(127, 155, 179, 0.22) !important;
-    color: var(--text) !important;
-  }
-  .cust-btn.active {
-    border-color: var(--accent) !important;
-    background: rgba(0, 255, 157, 0.08) !important;
-    box-shadow: inset 3px 0 0 var(--accent);
-  }
-
-  .secret-box {
-    font-family: "JetBrains Mono", monospace !important;
-    background: #04070c !important;
-    border: 1px solid rgba(0, 255, 157, 0.18) !important;
-    color: #b7ffdf !important;
-  }
-
-  label[for="zvFileUpload"] {
-    font-family: "JetBrains Mono", monospace !important;
-    border: 1px dashed var(--accent) !important;
-    background: rgba(0, 255, 157, 0.06) !important;
-    color: var(--accent) !important;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .top h1::before {
-    content: "● ";
-    color: var(--accent);
-    animation: zvPulse 1.8s infinite;
-  }
-
-  @keyframes zvPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
-  }
-</style>
-
 <style id="zv-cards-ui-css">
   .zv-nav-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
   .zv-nav-tab { padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
@@ -268,6 +110,110 @@
     border-radius: 14px;
     padding: 22px;
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+  }
+</style>
+
+<style id="zv-yellow-theme">
+  :root {
+    --bg: #090b10;
+    --card: #121520;
+    --card-2: #0c0f16;
+    --border: #262c3d;
+    --accent: #eab308;
+    --accent-hover: #facc15;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --danger: #f87171;
+  }
+
+  body {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+  }
+
+  h1, h2, h3 {
+    color: var(--text) !important;
+    text-transform: none !important;
+    letter-spacing: normal !important;
+    text-shadow: none !important;
+  }
+
+  .top h1::before { content: none !important; }
+
+  .card {
+    background: var(--card) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    border-radius: 14px !important;
+  }
+
+  .file-card, .zv-pass-card {
+    background: var(--card-2) !important;
+    border: 1px solid #222738 !important;
+    border-radius: 12px !important;
+  }
+  .zv-pass-card:hover { border-color: var(--accent) !important; }
+
+  input, textarea {
+    background: #0a0c12 !important;
+    border: 1px solid #2f364b !important;
+    color: #fff !important;
+    font-family: system-ui, -apple-system, sans-serif !important;
+  }
+  input:focus, textarea:focus {
+    outline: none !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2) !important;
+  }
+
+  button { font-family: system-ui, -apple-system, sans-serif !important; text-transform: none !important; letter-spacing: normal !important; }
+
+  .btn-primary {
+    background: var(--accent) !important;
+    color: #111 !important;
+    box-shadow: none !important;
+  }
+  .btn-primary:hover { background: var(--accent-hover) !important; }
+
+  .btn-dark {
+    background: #151822 !important;
+    color: #fff !important;
+    border: 1px solid #3f3f46 !important;
+  }
+
+  .btn-danger {
+    background: transparent !important;
+    color: var(--danger) !important;
+    border: 1px solid #7f1d1d !important;
+  }
+
+  .cust-btn.active {
+    border-color: var(--accent) !important;
+    background: #1c2233 !important;
+    box-shadow: none !important;
+  }
+
+  .badge {
+    color: var(--accent) !important;
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+  }
+
+  .zv-saved-banner {
+    border-color: var(--accent) !important;
+    background: rgba(234, 179, 8, 0.12) !important;
+    color: #fef08a !important;
+  }
+
+  .zv-modal { border-color: var(--accent) !important; }
+
+  label[for="zvFileUpload"] {
+    border: 1px dashed var(--accent) !important;
+    background: #121520 !important;
+    color: var(--accent) !important;
   }
 </style>
 </head>
@@ -780,35 +726,21 @@
   </div>
 </div>
 
+
 <script id="zv-cards-controller">
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;" }[c]));
 
-  let activeTab = "create"; // "create" | "saved"
+  let activePage = "create"; // "create" | "saved"
   let modalFileId = null;
 
-  function getStorageKey() {
-    const badge = ($("zvBadge")?.textContent || "").toLowerCase();
-    const emailMatch = badge.match(/[a-z0-9._%+-]+@[a-z0-9.-]+.[a-z]{2,}/i);
-    return emailMatch ? "zv_v2_" + emailMatch[0].toLowerCase() + "_blob" : null;
-  }
-
-  function getActiveCustId(email) {
-    return localStorage.getItem("zv_v2_" + email + "_active_cust") || "cust-default";
-  }
-
-  function readLocalBlob() {
-    const key = getStorageKey();
-    if (!key) return null;
-    try { return JSON.parse(localStorage.getItem(key) || "null"); }
-    catch { return null; }
-  }
-
-  function ensureToolbar() {
+  function ensureSeparatePages() {
     const workspace = $("zvWorkspace");
     const filesList = $("zvFilesList");
-    if (!workspace || !filesList) return;
+    const addFileBtn = $("zvAddFileBtn");
+    const searchInput = $("zvFileSearch");
+    if (!workspace || !filesList || !addFileBtn || !searchInput) return;
 
     const rightCard = filesList.parentElement;
     if (!rightCard) return;
@@ -818,8 +750,8 @@
       tabs.id = "zvPageTabs";
       tabs.className = "zv-nav-tabs";
       tabs.innerHTML = `
-        <button id="zvTabCreatePage" type="button" class="zv-nav-tab btn-primary">Create Page</button>
-        <button id="zvTabSavedPage" type="button" class="zv-nav-tab btn-dark">Saved Cards Page</button>
+        <button id="zvTabCreatePage" type="button" class="zv-nav-tab btn-primary">Create Password</button>
+        <button id="zvTabSavedPage" type="button" class="zv-nav-tab btn-dark">Saved Cards</button>
       `;
       rightCard.insertBefore(tabs, rightCard.firstChild);
     }
@@ -829,83 +761,73 @@
       banner.id = "zvSavedBanner";
       banner.className = "zv-saved-banner";
       banner.innerHTML = `
-        <div>
-          <strong style="color:#00ff9d;">SAVED</strong> — <span id="zvSavedBannerText">Password card added.</span>
-        </div>
+        <div><strong style="color:#eab308;">SAVED</strong> — <span id="zvSavedBannerText">Password card saved.</span></div>
         <div class="row">
           <button id="zvBannerViewBtn" type="button" class="btn-primary" style="padding:6px 10px;font-size:11px;">View Details</button>
-          <button id="zvBannerGoSavedBtn" type="button" class="btn-dark" style="padding:6px 10px;font-size:11px;">Open Saved</button>
+          <button id="zvBannerGoSavedBtn" type="button" class="btn-dark" style="padding:6px 10px;font-size:11px;">Go to Saved Page</button>
         </div>
       `;
       $("zvPageTabs").insertAdjacentElement("afterend", banner);
     }
 
-    // Wrap Create form vs Saved Cards view
-    const addFileCard = $("zvAddFileBtn")?.closest(".file-card");
-    const searchInput = $("zvFileSearch");
-    if (addFileCard && !addFileCard.dataset.zvWrapped) {
-      addFileCard.dataset.zvWrapped = "1";
-      addFileCard.id = "zvCreateSection";
-    }
-    if (searchInput && !$("zvSavedSection")) {
-      const savedSec = document.createElement("div");
-      savedSec.id = "zvSavedSection";
-      const wrap = document.createElement("div");
-      wrap.className = "zv-cards-grid";
-      wrap.id = "zvCardsGrid";
-      searchInput.parentNode.insertBefore(savedSec, searchInput);
-      savedSec.appendChild(searchInput);
-      savedSec.appendChild(wrap);
+    const createCard = addFileBtn.closest(".file-card");
+    if (createCard) createCard.id = "zvCreatePageView";
+
+    if (!$("zvSavedPageView")) {
+      const savedView = document.createElement("div");
+      savedView.id = "zvSavedPageView";
+      const grid = document.createElement("div");
+      grid.id = "zvCardsGrid";
+      grid.className = "zv-cards-grid";
+      searchInput.parentNode.insertBefore(savedView, searchInput);
+      savedView.appendChild(searchInput);
+      savedView.appendChild(grid);
       filesList.style.display = "none";
     }
 
-    applyTabVisibility();
+    applyPage();
   }
 
-  function applyTabVisibility() {
-    const createSec = $("zvCreateSection");
-    const savedSec = $("zvSavedSection");
+  function applyPage() {
+    const createView = $("zvCreatePageView");
+    const savedView = $("zvSavedPageView");
     const tCreate = $("zvTabCreatePage");
     const tSaved = $("zvTabSavedPage");
-    if (!createSec || !savedSec || !tCreate || !tSaved) return;
+    if (!createView || !savedView || !tCreate || !tSaved) return;
 
-    const isCreate = activeTab === "create";
-    createSec.classList.toggle("hide", !isCreate);
-    savedSec.classList.toggle("hide", isCreate);
+    const isCreate = activePage === "create";
+    createView.style.display = isCreate ? "block" : "none";
+    savedView.style.display = isCreate ? "none" : "block";
     tCreate.className = "zv-nav-tab " + (isCreate ? "btn-primary" : "btn-dark");
     tSaved.className = "zv-nav-tab " + (!isCreate ? "btn-primary" : "btn-dark");
   }
 
-  function getVisibleEntriesFromDom() {
-    const cards = [...document.querySelectorAll("#zvFilesList .file-card")];
-    return cards.map((el, i) => {
-      const title = el.querySelector("div[style*="font-weight:700"]")?.textContent?.trim() || "Untitled";
-      const userLine = el.querySelector("div[style*="color:#9ca3af"]")?.textContent || "";
-      const username = userLine.replace(/^User:s*/i, "").trim();
+  function getEntries() {
+    return [...document.querySelectorAll("#zvFilesList .file-card")].map((el, i) => {
+      const title = el.querySelector("div[style*=\"font-weight:700\"]")?.textContent?.trim() || "Untitled";
+      const userLine = el.querySelector("div[style*=\"color:#9ca3af\"]")?.textContent || "";
+      const username = userLine.replace(/^User:\s*/i, "").trim();
       const boxText = el.querySelector(".secret-box")?.textContent || "";
-      const passMatch = boxText.match(/Password:s*([^
-]+)/);
-      const password = passMatch ? passMatch[1].trim() : "";
-      const notesMatch = boxText.match(/Notes / File:s*([sS]*)$/);
-      const content = notesMatch ? notesMatch[1].trim() : "";
+      const password = (boxText.match(/Password:\s*([^\n]+)/) || [])[1]?.trim() || "";
+      const content = (boxText.match(/Notes \/ File:\s*([\s\S]*)$/) || [])[1]?.trim() || "";
       const id = el.querySelector("button[data-fid]")?.dataset.fid || ("row_" + i);
       return { id, title, username, password, content };
     });
   }
 
-  function renderCardsGrid() {
+  function renderCards() {
     const grid = $("zvCardsGrid");
     if (!grid) return;
-    const entries = getVisibleEntriesFromDom();
+    const entries = getEntries();
     if (!entries.length) {
-      grid.innerHTML = `<div class="file-card sub" style="grid-column:1/-1;">Koi saved password card nahi hai. Create Page se add karo.</div>`;
+      grid.innerHTML = `<div class="file-card sub" style="grid-column:1/-1;">Koi saved card nahi hai. Create Password page se add karo.</div>`;
       return;
     }
     grid.innerHTML = entries.map(e => `
-      <div class="zv-pass-card" data-card-id="${esc(e.id)}">
+      <div class="zv-pass-card">
         <div class="row between">
-          <div style="font-weight:700;font-size:15px;color:#00ff9d;">${esc(e.title)}</div>
-          <span style="font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid rgba(0,255,157,0.4);color:#00ff9d;">SAVED</span>
+          <div style="font-weight:700;font-size:15px;color:#eab308;">${esc(e.title)}</div>
+          <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(234,179,8,0.16);color:#eab308;font-weight:700;">SAVED</span>
         </div>
         <div class="sub" style="font-size:12px;">User: ${esc(e.username || "-")}</div>
         <div class="sub" style="font-size:12px;">Pass: ${esc(e.password || "••••••••")}</div>
@@ -919,8 +841,7 @@
   }
 
   function openModal(id, editMode = false) {
-    const entries = getVisibleEntriesFromDom();
-    const item = entries.find(x => x.id === id);
+    const item = getEntries().find(x => x.id === id);
     if (!item) return;
     modalFileId = id;
     $("zvModalTitle").textContent = editMode ? "Edit Saved Entry" : (item.title + " — Details");
@@ -965,25 +886,26 @@
 
   document.addEventListener("click", (e) => {
     const t = e.target;
-    if (t.id === "zvTabCreatePage") { activeTab = "create"; applyTabVisibility(); }
-    if (t.id === "zvTabSavedPage") { activeTab = "saved"; applyTabVisibility(); renderCardsGrid(); }
-    if (t.id === "zvBannerGoSavedBtn") { activeTab = "saved"; applyTabVisibility(); renderCardsGrid(); }
+    if (t.id === "zvTabCreatePage") { activePage = "create"; applyPage(); }
+    if (t.id === "zvTabSavedPage" || t.id === "zvBannerGoSavedBtn") {
+      activePage = "saved";
+      applyPage();
+      renderCards();
+    }
     if (t.id === "zvBannerViewBtn") {
-      const first = getVisibleEntriesFromDom()[0];
+      const first = getEntries()[0];
       if (first) openModal(first.id, false);
     }
-    if (t.id === "zvModalClose" || t.id === "zvModalBackdrop" && t === $("zvModalBackdrop")) closeModal();
-    if (t.id === "zvCancelEditBtn") closeModal();
+    if (t.id === "zvModalClose" || t.id === "zvCancelEditBtn" || t === $("zvModalBackdrop")) closeModal();
 
     if (t.classList?.contains("zv-view-btn")) openModal(t.dataset.id, false);
     if (t.classList?.contains("zv-edit-btn")) openModal(t.dataset.id, true);
     if (t.classList?.contains("zv-del-btn")) {
       const origDel = document.querySelector(`#zvFilesList button[data-fid="${CSS.escape(t.dataset.id)}"][data-act="delete"]`);
-      if (origDel) { origDel.click(); setTimeout(renderCardsGrid, 80); }
+      if (origDel) { origDel.click(); setTimeout(renderCards, 80); }
     }
 
     if (t.id === "zvSaveEditBtn" && modalFileId) {
-      // Update DOM copy button + notes via recreating entry if original edit hook isn't present
       const origDel = document.querySelector(`#zvFilesList button[data-fid="${CSS.escape(modalFileId)}"][data-act="delete"]`);
       const title = $("zvEditTitle").value.trim();
       const username = $("zvEditUser").value.trim();
@@ -1000,9 +922,9 @@
           $("zvAddFileBtn").click();
           setTimeout(() => {
             closeModal();
-            activeTab = "saved";
-            applyTabVisibility();
-            renderCardsGrid();
+            activePage = "saved";
+            applyPage();
+            renderCards();
           }, 120);
         }, 80);
       }
@@ -1011,8 +933,8 @@
     if (t.id === "zvAddFileBtn") {
       const title = $("zvFileTitle")?.value?.trim() || "Saved Entry";
       setTimeout(() => {
-        ensureToolbar();
-        renderCardsGrid();
+        ensureSeparatePages();
+        renderCards();
         const banner = $("zvSavedBanner");
         const txt = $("zvSavedBannerText");
         if (banner && txt) {
@@ -1025,8 +947,8 @@
 
   setInterval(() => {
     if ($("zvWorkspace") && !$("zvWorkspace").classList.contains("hide")) {
-      ensureToolbar();
-      renderCardsGrid();
+      ensureSeparatePages();
+      renderCards();
     }
   }, 800);
 })();
