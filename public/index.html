@@ -99,11 +99,15 @@
     aesKey: null,
     activeCustomerId: "",
     data: { customers: [] },
-    revealAll: false
+    revealAll: true
   };
 
   function userKey(suffix) {
-    return "zv_v2_" + (state.email || "guest").toLowerCase() + "_" + suffix;
+    return "zv_v3_" + (state.email || "guest").toLowerCase() + "_" + suffix;
+  }
+
+  function hasMasterSet() {
+    return Boolean(localStorage.getItem(userKey("master_hash")) && localStorage.getItem(userKey("salt")));
   }
 
   function setMsg(text, isErr = false) {
@@ -124,8 +128,7 @@
 
   function ensureDefaultCustomer() {
     if (!Array.isArray(state.data.customers) || !state.data.customers.length) {
-      const def = { id: "cust-default", name: "Default Customer", company: "", files: [] };
-      state.data.customers = [def];
+      state.data.customers = [{ id: "cust-default", name: "Default Customer", company: "", files: [] }];
     }
     if (!state.activeCustomerId || !state.data.customers.some(c => c.id === state.activeCustomerId)) {
       state.activeCustomerId = state.data.customers[0].id;
@@ -162,11 +165,11 @@
   function mount() {
     document.body.innerHTML = `
       <div style="min-height:100vh;background:#090b10;color:#f3f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px 16px;">
-        <div style="max-width:1040px;margin:0 auto;">
+        <div style="max-width:1060px;margin:0 auto;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
             <div>
               <h1 style="margin:0;font-size:24px;font-weight:800;">ZeroVault · Multi-Customer Vault</h1>
-              <div style="font-size:13px;color:#9ca3af;">Login → Master Password → Customer Select → Sabhi Files Open</div>
+              <div style="font-size:13px;color:#9ca3af;">First Login → Create Master Password → Har Baar Unlock & Fill</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <span id="zvBadge" style="font-size:12px;color:#eab308;"></span>
@@ -177,30 +180,31 @@
 
           <div id="zvMsg" style="min-height:20px;font-size:13px;margin-bottom:14px;color:#4ade80;"></div>
 
-          <!-- Step 1: Login -->
-          <div id="zvAuthBox" style="max-width:440px;margin:20px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:24px;">
-            <h2 style="margin:0 0 8px;font-size:18px;">Step 1: Account Login / Register</h2>
+          <!-- Step 1: Login + First-Time Master Password -->
+          <div id="zvAuthBox" style="max-width:460px;margin:20px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:24px;">
+            <h2 style="margin:0 0 8px;font-size:18px;">Step 1: Login / Register</h2>
             <input id="zvEmail" type="email" placeholder="Email" value="${esc(state.email)}" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-            <input id="zvPass" type="password" placeholder="Account Password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <input id="zvPass" type="password" placeholder="Account Password" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <input id="zvSetupMaster" type="password" placeholder="Create Master Password (first login ke liye, min 6 chars)" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
             <div style="display:flex;gap:10px;">
               <button id="zvLoginBtn" style="flex:1;padding:10px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Login</button>
               <button id="zvRegBtn" style="flex:1;padding:10px;border-radius:8px;border:1px solid #eab308;background:transparent;color:#eab308;font-weight:700;cursor:pointer;">Register</button>
             </div>
           </div>
 
-          <!-- Step 2: Master Password -->
-          <div id="zvMasterBox" style="display:none;max-width:440px;margin:20px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:24px;">
-            <h2 style="margin:0 0 8px;font-size:18px;">Step 2: Master Password</h2>
-            <p style="margin:0 0 12px;font-size:13px;color:#9ca3af;">Pehli baar set hoga, uske baad har unlock par verify hoga.</p>
-            <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+          <!-- Step 2: Create / Unlock Master Password -->
+          <div id="zvMasterBox" style="display:none;max-width:460px;margin:20px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:24px;">
+            <h2 id="zvMasterTitle" style="margin:0 0 8px;font-size:18px;">Step 2: Master Password</h2>
+            <p id="zvMasterDesc" style="margin:0 0 12px;font-size:13px;color:#9ca3af;"></p>
+            <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password (sirf first time)" style="display:none;width:100%;box-sizing:border-box;padding:10px 12px;margin-bottom:12px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
             <button id="zvUnlockBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Unlock & Open All Customers</button>
             <button id="zvResetMasterBtn" style="width:100%;margin-top:8px;padding:8px;border-radius:8px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;cursor:pointer;">Reset Master Password (This Account)</button>
           </div>
 
-          <!-- Step 3: Multi-Customer Workspace -->
+          <!-- Step 3: Multi-Customer Workspace + Har Baar Fill -->
           <div id="zvWorkspace" style="display:none;">
             <div style="display:grid;grid-template-columns:270px 1fr;gap:16px;align-items:start;">
-              <!-- Customers Sidebar -->
               <div style="background:#121520;border:1px solid #262c3d;border-radius:14px;padding:16px;">
                 <h3 style="margin:0 0 10px;font-size:15px;">Customers (Clients)</h3>
                 <input id="zvNewCustName" placeholder="Customer Name (e.g. Client A)" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
@@ -209,7 +213,6 @@
                 <div id="zvCustList" style="display:grid;gap:6px;"></div>
               </div>
 
-              <!-- Active Customer Files -->
               <div style="background:#121520;border:1px solid #262c3d;border-radius:14px;padding:20px;">
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
                   <div>
@@ -217,11 +220,22 @@
                     <div id="zvActiveCustMeta" style="font-size:12px;color:#9ca3af;"></div>
                   </div>
                   <div style="display:flex;gap:8px;">
-                    <button id="zvOpenAllBtn" style="padding:8px 12px;border-radius:8px;border:1px solid #eab308;background:transparent;color:#eab308;font-weight:700;cursor:pointer;">Open All Files</button>
+                    <button id="zvOpenAllBtn" style="padding:8px 12px;border-radius:8px;border:1px solid #eab308;background:transparent;color:#eab308;font-weight:700;cursor:pointer;">Toggle Passwords</button>
                     <button id="zvDelCustBtn" style="padding:8px 12px;border-radius:8px;border:1px solid #7f1d1d;background:transparent;color:#f87171;cursor:pointer;">Delete Customer</button>
                   </div>
                 </div>
 
+                <!-- Quick Fill Pad (Har baar fill test/use karne ke liye) -->
+                <div style="background:#101522;border:1px solid #eab30855;border-radius:12px;padding:14px;margin-bottom:14px;">
+                  <div style="font-size:13px;font-weight:700;color:#eab308;margin-bottom:8px;">Quick Fill Pad (Kisi bhi saved file se Fill dabao)</div>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                    <input id="zvFillSite" placeholder="Site / URL" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+                    <input id="zvFillUser" placeholder="Username / Email" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+                    <input id="zvFillPass" type="text" placeholder="Password (Filled)" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+                  </div>
+                </div>
+
+                <!-- Add File / Credential -->
                 <div style="background:#0c0f16;border:1px solid #222738;border-radius:12px;padding:14px;margin-bottom:16px;">
                   <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Add File / Credential to Customer</div>
                   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px;">
@@ -243,6 +257,16 @@
       </div>
     `;
 
+    const syncMasterUI = () => {
+      const isNew = !hasMasterSet();
+      document.getElementById("zvMasterTitle").textContent = isNew ? "Step 2: Create Master Password" : "Step 2: Unlock Master Password";
+      document.getElementById("zvMasterDesc").textContent = isNew
+        ? "Is account ke liye pehli baar Master Password banao. Agli baar se yahi kaam karega."
+        : "Apna saved Master Password daalo taaki sabhi customers aur files open ho jaayein.";
+      document.getElementById("zvMasterConfirm").style.display = isNew ? "block" : "none";
+      document.getElementById("zvUnlockBtn").textContent = isNew ? "Save Master Password & Open Vault" : "Unlock & Open All Customers";
+    };
+
     const render = () => {
       const loggedIn = Boolean(state.token);
       const unlocked = Boolean(state.aesKey);
@@ -254,14 +278,14 @@
       document.getElementById("zvLogoutBtn").style.display = loggedIn ? "inline-block" : "none";
       document.getElementById("zvBadge").textContent = state.email ? (state.email + (unlocked ? " · Unlocked" : " · Locked")) : "";
 
+      if (loggedIn && !unlocked) syncMasterUI();
       if (!loggedIn || !unlocked) return;
 
       ensureDefaultCustomer();
-      const custListEl = document.getElementById("zvCustList");
-      custListEl.innerHTML = state.data.customers.map(c => {
+      document.getElementById("zvCustList").innerHTML = state.data.customers.map(c => {
         const active = c.id === state.activeCustomerId;
         return `
-          <button data-cid="${esc(c.id)}" class="zv-cust-item" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${active ? "#eab308" : "#262c3d"};background:${active ? "#1c2233" : "#0c0f16"};color:#fff;cursor:pointer;">
+          <button data-cid="${esc(c.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${active ? "#eab308" : "#262c3d"};background:${active ? "#1c2233" : "#0c0f16"};color:#fff;cursor:pointer;">
             <div style="font-weight:700;font-size:13px;">${esc(c.name)}</div>
             <div style="font-size:11px;color:#9ca3af;">${esc(c.company || "Client")} · ${(c.files || []).length} files</div>
           </button>
@@ -293,7 +317,8 @@
               <div style="font-size:12px;color:#9ca3af;">User: ${esc(f.username || "-")}</div>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button data-fid="${esc(f.id)}" data-act="copyPass" style="padding:6px 10px;border-radius:7px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Copy Pass</button>
+              <button data-fid="${esc(f.id)}" data-act="fill" style="padding:6px 10px;border-radius:7px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Fill</button>
+              <button data-fid="${esc(f.id)}" data-act="copyPass" style="padding:6px 10px;border-radius:7px;border:1px solid #3f3f46;background:#151822;color:#fff;cursor:pointer;">Copy Pass</button>
               <button data-fid="${esc(f.id)}" data-act="download" style="padding:6px 10px;border-radius:7px;border:1px solid #3f3f46;background:#151822;color:#fff;cursor:pointer;">Download</button>
               <button data-fid="${esc(f.id)}" data-act="delete" style="padding:6px 10px;border-radius:7px;border:1px solid #7f1d1d;background:transparent;color:#f87171;cursor:pointer;">Delete</button>
             </div>
@@ -306,9 +331,31 @@
       `).join("");
     };
 
+    const unlockWithMaster = async (master, confirmPass) => {
+      if (!master || master.length < 6) throw new Error("Master password kam se kam 6 chars ka hona chahiye.");
+      let salt = localStorage.getItem(userKey("salt"));
+      const savedHash = localStorage.getItem(userKey("master_hash"));
+      if (!savedHash || !salt) {
+        if (confirmPass !== undefined && confirmPass !== master) {
+          throw new Error("Master password aur Confirm password match nahi kar rahe.");
+        }
+        salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+        const hash = await sha256Hex(salt + ":" + master);
+        localStorage.setItem(userKey("salt"), salt);
+        localStorage.setItem(userKey("master_hash"), hash);
+      } else {
+        const hash = await sha256Hex(salt + ":" + master);
+        if (hash !== savedHash) throw new Error("Wrong master password.");
+      }
+      state.aesKey = await deriveAesKey(master, salt);
+      await loadVaultData();
+      state.revealAll = true;
+    };
+
     const handleAuth = async (mode) => {
       const email = document.getElementById("zvEmail").value.trim().toLowerCase();
       const password = document.getElementById("zvPass").value;
+      const setupMaster = document.getElementById("zvSetupMaster").value;
       if (!email || !password) return setMsg("Email aur password dono daalo.", true);
       try {
         const res = await api("/api/auth/" + mode, {
@@ -319,7 +366,13 @@
         state.email = email;
         localStorage.setItem("zv_token", state.token);
         localStorage.setItem("zv_email", state.email);
-        setMsg(mode === "register" ? "Registered & logged in. Ab Master Password daalo." : "Logged in. Ab Master Password daalo.");
+
+        if (setupMaster && !hasMasterSet()) {
+          await unlockWithMaster(setupMaster, setupMaster);
+          setMsg("Logged in + Master Password set. Sabhi customers aur files open hain.");
+        } else {
+          setMsg(mode === "register" ? "Registered. Ab Master Password banao." : "Logged in. Ab Master Password enter karo.");
+        }
         render();
       } catch (e) {
         setMsg("Auth failed: " + e.message, true);
@@ -332,27 +385,11 @@
     document.getElementById("zvUnlockBtn").onclick = async () => {
       const btn = document.getElementById("zvUnlockBtn");
       const master = document.getElementById("zvMasterInput").value;
-      if (!master || master.length < 6) return setMsg("Master password kam se kam 6 chars ka hona chahiye.", true);
-
+      const confirmPass = hasMasterSet() ? undefined : document.getElementById("zvMasterConfirm").value;
       btn.disabled = true;
       btn.textContent = "Unlocking...";
       try {
-        let salt = localStorage.getItem(userKey("salt"));
-        if (!salt) {
-          salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-          localStorage.setItem(userKey("salt"), salt);
-        }
-        const hash = await sha256Hex(salt + ":" + master);
-        const savedHash = localStorage.getItem(userKey("master_hash"));
-        if (!savedHash) {
-          localStorage.setItem(userKey("master_hash"), hash);
-        } else if (savedHash !== hash) {
-          throw new Error("Wrong master password.");
-        }
-
-        state.aesKey = await deriveAesKey(master, salt);
-        await loadVaultData();
-        state.revealAll = true;
+        await unlockWithMaster(master, confirmPass);
         setMsg("Vault unlocked — sabhi customers aur files open hain.");
         render();
       } catch (e) {
@@ -360,7 +397,7 @@
         setMsg("Unlock error: " + (e.message || e), true);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Unlock & Open All Customers";
+        syncMasterUI();
       }
     };
 
@@ -369,7 +406,7 @@
       localStorage.removeItem(userKey("salt"));
       localStorage.removeItem(userKey("blob"));
       state.aesKey = null;
-      setMsg("Master password reset ho gaya. Naya master password daal kar unlock karo.");
+      setMsg("Master password reset ho gaya. Naya master password set karo.");
       render();
     };
 
@@ -387,7 +424,7 @@
       render();
     };
 
-    document.getElementById("zvCustList").onclick = async (e) => {
+    document.getElementById("zvCustList").onclick = (e) => {
       const item = e.target.closest("[data-cid]");
       if (!item) return;
       state.activeCustomerId = item.dataset.cid;
@@ -454,7 +491,13 @@
       if (!file) return;
       const act = btn.dataset.act;
 
-      if (act === "copyPass") {
+      if (act === "fill") {
+        document.getElementById("zvFillSite").value = file.title || "";
+        document.getElementById("zvFillUser").value = file.username || "";
+        document.getElementById("zvFillPass").value = file.password || "";
+        if (file.password) await navigator.clipboard.writeText(file.password).catch(() => {});
+        setMsg("Filled & copied: " + file.title);
+      } else if (act === "copyPass") {
         await navigator.clipboard.writeText(file.password || "");
         setMsg("Password copied: " + file.title);
       } else if (act === "download") {
@@ -475,7 +518,6 @@
 
     document.getElementById("zvLockBtn").onclick = () => {
       state.aesKey = null;
-      state.revealAll = false;
       setMsg("Vault locked.");
       render();
     };
