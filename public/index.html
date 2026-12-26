@@ -5,20 +5,34 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>ZeroVault — Multi-User Password Vault</title>
   <style>
+    :root {
+      --bg: #090b10;
+      --card: #121520;
+      --card-2: #0c0f16;
+      --border: #262c3d;
+      --accent: #eab308;
+      --accent-hover: #facc15;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --danger: #f87171;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background: #090b10;
-      color: #f3f4f6;
+      background: var(--bg);
+      color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
       padding: 24px 16px;
     }
-    .wrap { max-width: 1060px; margin: 0 auto; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: 24px; font-weight: 800; }
-    .sub { font-size: 13px; color: #9ca3af; }
-    .card { background: #121520; border: 1px solid #262c3d; border-radius: 14px; padding: 24px; }
+    h1, h2, h3 { margin: 0; color: var(--text); }
+    h1 { font-size: 24px; font-weight: 800; }
+    .sub { font-size: 13px; color: var(--muted); }
+    .badge { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .msg { min-height: 20px; font-size: 13px; margin-bottom: 14px; color: #4ade80; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
     .auth-box { max-width: 440px; margin: 36px auto; }
     input, textarea {
       width: 100%;
@@ -29,6 +43,12 @@
       background: #0a0c12;
       color: #fff;
       font-size: 14px;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2);
     }
     button {
       padding: 10px 14px;
@@ -37,192 +57,113 @@
       font-weight: 700;
       cursor: pointer;
       font-size: 13px;
+      font-family: inherit;
     }
-    .btn-primary { background: #eab308; color: #111; }
+    .btn-primary { background: var(--accent); color: #111; }
+    .btn-primary:hover { background: var(--accent-hover); }
     .btn-dark { background: #151822; color: #fff; border: 1px solid #3f3f46; }
-    .btn-danger { background: transparent; color: #f87171; border: 1px solid #7f1d1d; }
+    .btn-danger { background: transparent; color: var(--danger); border: 1px solid #7f1d1d; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tabs button { flex: 1; }
     .grid { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
-    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
-    .cust-btn { width: 100%; text-align: left; padding: 10px; border-radius: 9px; border: 1px solid #262c3d; background: #0c0f16; color: #fff; margin-bottom: 6px; }
-    .cust-btn.active { border-color: #eab308; background: #1c2233; }
-    .file-card { background: #0c0f16; border: 1px solid #222738; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
-    .msg { min-height: 20px; font-size: 13px; margin-bottom: 14px; color: #4ade80; }
-    .badge { font-size: 12px; color: #eab308; }
+    @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+    .cust-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .cust-btn.active { border-color: var(--accent); background: #1c2233; }
+    .upload-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--accent);
+      background: var(--card-2);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .pass-card {
+      background: var(--card-2);
+      border: 1px solid #222738;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pass-card:hover { border-color: var(--accent); }
+    .saved-banner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--accent);
+      background: rgba(234, 179, 8, 0.12);
+      color: #fef08a;
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .between { justify-content: space-between; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-    .secret-box { margin-top: 10px; padding: 10px; border-radius: 8px; background: #121520; font-size: 12px; white-space: pre-wrap; color: #e5e7eb; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+    .secret-box {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #0a0c12;
+      border: 1px solid #222738;
+      font-size: 12px;
+      white-space: pre-wrap;
+      color: #e5e7eb;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 5, 10, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 22px;
+    }
     .hide { display: none !important; }
   </style>
-
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<style id="zv-cards-ui-css">
-  .zv-nav-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
-  .zv-nav-tab { padding: 9px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; }
-  .zv-saved-banner {
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 1px solid rgba(0, 255, 157, 0.55);
-    background: rgba(0, 255, 157, 0.08);
-    margin-bottom: 14px;
-    font-family: "JetBrains Mono", monospace;
-    font-size: 12px;
-  }
-  .zv-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
-    margin-top: 12px;
-  }
-  .zv-pass-card {
-    background: #070d16;
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 12px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .zv-pass-card:hover { border-color: rgba(0, 255, 157, 0.55); }
-  .zv-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 5, 10, 0.82);
-    backdrop-filter: blur(4px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 9999;
-  }
-  .zv-modal-backdrop.open { display: flex; }
-  .zv-modal {
-    width: 100%;
-    max-width: 540px;
-    background: #0b111b;
-    border: 1px solid rgba(0, 255, 157, 0.45);
-    border-radius: 14px;
-    padding: 22px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-  }
-</style>
-
-<style id="zv-yellow-theme">
-  :root {
-    --bg: #090b10;
-    --card: #121520;
-    --card-2: #0c0f16;
-    --border: #262c3d;
-    --accent: #eab308;
-    --accent-hover: #facc15;
-    --text: #f3f4f6;
-    --muted: #9ca3af;
-    --danger: #f87171;
-  }
-
-  body {
-    background: var(--bg) !important;
-    color: var(--text) !important;
-    font-family: system-ui, -apple-system, sans-serif !important;
-  }
-
-  h1, h2, h3 {
-    color: var(--text) !important;
-    text-transform: none !important;
-    letter-spacing: normal !important;
-    text-shadow: none !important;
-  }
-
-  .top h1::before { content: none !important; }
-
-  .card {
-    background: var(--card) !important;
-    border: 1px solid var(--border) !important;
-    box-shadow: none !important;
-    backdrop-filter: none !important;
-    border-radius: 14px !important;
-  }
-
-  .file-card, .zv-pass-card {
-    background: var(--card-2) !important;
-    border: 1px solid #222738 !important;
-    border-radius: 12px !important;
-  }
-  .zv-pass-card:hover { border-color: var(--accent) !important; }
-
-  input, textarea {
-    background: #0a0c12 !important;
-    border: 1px solid #2f364b !important;
-    color: #fff !important;
-    font-family: system-ui, -apple-system, sans-serif !important;
-  }
-  input:focus, textarea:focus {
-    outline: none !important;
-    border-color: var(--accent) !important;
-    box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.2) !important;
-  }
-
-  button { font-family: system-ui, -apple-system, sans-serif !important; text-transform: none !important; letter-spacing: normal !important; }
-
-  .btn-primary {
-    background: var(--accent) !important;
-    color: #111 !important;
-    box-shadow: none !important;
-  }
-  .btn-primary:hover { background: var(--accent-hover) !important; }
-
-  .btn-dark {
-    background: #151822 !important;
-    color: #fff !important;
-    border: 1px solid #3f3f46 !important;
-  }
-
-  .btn-danger {
-    background: transparent !important;
-    color: var(--danger) !important;
-    border: 1px solid #7f1d1d !important;
-  }
-
-  .cust-btn.active {
-    border-color: var(--accent) !important;
-    background: #1c2233 !important;
-    box-shadow: none !important;
-  }
-
-  .badge {
-    color: var(--accent) !important;
-    border: none !important;
-    background: transparent !important;
-    padding: 0 !important;
-  }
-
-  .zv-saved-banner {
-    border-color: var(--accent) !important;
-    background: rgba(234, 179, 8, 0.12) !important;
-    color: #fef08a !important;
-  }
-
-  .zv-modal { border-color: var(--accent) !important; }
-
-  label[for="zvFileUpload"] {
-    border: 1px dashed var(--accent) !important;
-    background: #121520 !important;
-    color: var(--accent) !important;
-  }
-</style>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
       <div>
         <h1>ZeroVault</h1>
-        <div class="sub">Multi-User Login → Master Password → Multi-Customer Vault</div>
+        <div class="sub">Multi-User Login &rarr; Master Password &rarr; Multi-Customer Vault</div>
       </div>
       <div class="row">
         <span id="zvBadge" class="badge"></span>
@@ -239,8 +180,8 @@
         <button id="zvTabLogin" class="btn-primary">Login</button>
         <button id="zvTabRegister" class="btn-dark">Create Account</button>
       </div>
-      <h2 id="zvAuthTitle" style="margin:0 0 6px;font-size:20px;">User Login</h2>
-      <p id="zvAuthDesc" class="sub" style="margin:0 0 14px;">Apne email aur password se login karo.</p>
+      <h2 id="zvAuthTitle" style="font-size:20px;margin-bottom:6px;">User Login</h2>
+      <p id="zvAuthDesc" class="sub" style="margin-bottom:14px;">Sign in with your email and account password.</p>
       <input id="zvAuthEmail" type="email" placeholder="User Email" />
       <input id="zvAuthPass" type="password" placeholder="Account Password (min 6 chars)" />
       <button id="zvAuthSubmitBtn" class="btn-primary" style="width:100%;">Login</button>
@@ -248,8 +189,8 @@
 
     <!-- Step 2: Master Password -->
     <div id="zvMasterBox" class="card auth-box hide">
-      <h2 id="zvMasterTitle" style="margin:0 0 6px;font-size:20px;">Master Password</h2>
-      <p id="zvMasterDesc" class="sub" style="margin:0 0 14px;"></p>
+      <h2 id="zvMasterTitle" style="font-size:20px;margin-bottom:6px;">Master Password</h2>
+      <p id="zvMasterDesc" class="sub" style="margin-bottom:14px;"></p>
       <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" />
       <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password" class="hide" />
       <button id="zvMasterSubmitBtn" class="btn-primary" style="width:100%;">Unlock Vault</button>
@@ -260,7 +201,7 @@
     <div id="zvWorkspace" class="hide">
       <div class="grid">
         <div class="card" style="padding:16px;">
-          <h3 style="margin:0 0 10px;font-size:15px;">Customers</h3>
+          <h3 style="font-size:15px;margin-bottom:10px;">Customers</h3>
           <input id="zvNewCustName" placeholder="Customer Name" />
           <input id="zvNewCustCompany" placeholder="Company / Tag (optional)" />
           <button id="zvAddCustBtn" class="btn-primary" style="width:100%;margin-bottom:12px;">+ Add Customer</button>
@@ -270,40 +211,81 @@
         <div class="card" style="padding:20px;">
           <div class="row between" style="margin-bottom:14px;">
             <div>
-              <h2 id="zvActiveCustTitle" style="margin:0;font-size:20px;">Customer</h2>
+              <h2 id="zvActiveCustTitle" style="font-size:20px;">Customer</h2>
               <div id="zvActiveCustMeta" class="sub"></div>
             </div>
             <div class="row">
-              <button id="zvToggleAllBtn" class="btn-dark" style="border-color:#eab308;color:#eab308;">Hide / Show Passwords</button>
+              <button id="zvNavCreateBtn" class="btn-primary">Create Password</button>
+              <button id="zvNavSavedBtn" class="btn-dark">Saved Passwords</button>
               <button id="zvDelCustBtn" class="btn-danger">Delete Customer</button>
             </div>
           </div>
 
-          <div class="file-card" style="margin-bottom:16px;">
-            <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Add New Password / File</div>
+          <div id="zvSavedBanner" class="saved-banner hide">
+            <div><strong style="color:#eab308;">SAVED</strong> &mdash; <span id="zvSavedBannerText">Entry saved.</span></div>
+            <div class="row">
+              <button id="zvBannerViewBtn" class="btn-primary" style="padding:6px 10px;font-size:12px;">View Details</button>
+              <button id="zvBannerOpenSavedBtn" class="btn-dark" style="padding:6px 10px;font-size:12px;">Go to Saved Passwords</button>
+            </div>
+          </div>
+
+          <!-- Separate Page 1: Create Password -->
+          <div id="zvCreatePage" class="pass-card" style="padding:18px;">
+            <h3 style="font-size:16px;margin-bottom:6px;">Create Password Entry</h3>
             <div class="form-grid">
               <input id="zvFileTitle" placeholder="Site / File Name" />
               <input id="zvFileUser" placeholder="Username / Email" />
               <input id="zvFilePass" type="password" placeholder="Password" />
-              <label for="zvFileUpload" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:8px;border:1px dashed #eab308;background:#121520;color:#eab308;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:10px;">Upload File<span id="zvFileName" style="color:#9ca3af;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;"></span></label><input id="zvFileUpload" type="file" style="display:none;" />
+              <label for="zvFileUpload" class="upload-label">
+                Upload File <span id="zvFileName" class="sub" style="font-weight:400;"></span>
+              </label>
+              <input id="zvFileUpload" type="file" style="display:none;" />
             </div>
-            <textarea id="zvFileContent" rows="2" placeholder="Notes / extra details (optional)..."></textarea>
-            <button id="zvAddFileBtn" class="btn-primary">Save Password</button>
+            <textarea id="zvFileContent" rows="3" placeholder="Notes / configuration / keys (optional)..."></textarea>
+            <button id="zvAddFileBtn" class="btn-primary" style="align-self:flex-start;">Save Password</button>
           </div>
 
-          <input id="zvFileSearch" placeholder="Search saved passwords..." />
-          <div id="zvFilesList"></div>
-        </div>
+          <!-- Separate Page 2: Saved Passwords Cards -->
+          <div id="zvSavedPage" class="hide">
+            <div class="row between" style="margin-bottom:10px;">
+              <h3 style="font-size:16px;">Saved Passwords</h3>
+              <button id="zvTogglePasswordsBtn" class="btn-dark" style="padding:7px 12px;font-size:12px;">Hide Passwords</button>
+            </div>
+            <input id="zvFileSearch" placeholder="Search saved passwords by site, username, or notes..." />
+            <div id="zvCardsGrid" class="cards-grid"></div>
+          </div>
 
-      <div class="file-card" style="margin-top:16px;">
-        <div class="row between" style="margin-bottom:8px;">
-          <div style="font-size:13px;font-weight:700;color:#eab308;">Security Radar & Activity Log</div>
-          <button id="zvExportEncBtn" class="btn-dark" style="padding:6px 10px;font-size:12px;">Export Encrypted Snapshot</button>
+          <!-- Security Radar & Activity Log -->
+          <div class="pass-card" style="margin-top:18px;">
+            <div class="row between">
+              <div style="font-size:13px;font-weight:700;color:#eab308;">Security Radar &amp; Activity Log</div>
+              <button id="zvExportEncBtn" class="btn-dark" style="padding:6px 10px;font-size:12px;">Export Encrypted Snapshot</button>
+            </div>
+            <div id="zvHealthSummary" class="sub"></div>
+            <div id="zvAuditLog" style="max-height:130px;overflow:auto;font-size:12px;color:#cbd5e1;display:grid;gap:4px;"></div>
+          </div>
         </div>
-        <div id="zvHealthSummary" class="sub" style="margin-bottom:8px;"></div>
-        <div id="zvAuditLog" style="max-height:140px;overflow:auto;font-size:12px;color:#cbd5e1;display:grid;gap:4px;"></div>
       </div>
-    
+    </div>
+  </div>
+
+  <!-- View / Edit Modal -->
+  <div id="zvModalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="row between" style="margin-bottom:12px;">
+        <h3 id="zvModalTitle" style="font-size:16px;">Entry Details</h3>
+        <button id="zvModalClose" class="btn-dark" style="padding:6px 10px;">Close</button>
+      </div>
+      <div id="zvModalView"></div>
+      <div id="zvModalEdit" class="hide">
+        <input id="zvEditTitle" placeholder="Site / File Name" />
+        <input id="zvEditUser" placeholder="Username / Email" />
+        <input id="zvEditPass" type="text" placeholder="Password" />
+        <textarea id="zvEditContent" rows="4" placeholder="Notes / File Content"></textarea>
+        <div class="row">
+          <button id="zvSaveEditBtn" class="btn-primary">Save Changes</button>
+          <button id="zvCancelEditBtn" class="btn-dark">Cancel</button>
+        </div>
       </div>
     </div>
   </div>
@@ -350,8 +332,20 @@
       currentUser: "",
       aesKey: null,
       activeCustomerId: "",
+      activePage: "create", // "create" | "saved"
       data: { customers: [] },
-      revealAll: true
+      revealAll: true,
+      lastSavedId: null,
+      modalId: null,
+      logs: []
+    };
+
+    const addLog = (text) => {
+      const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      state.logs.unshift(`[${ts}] ${text}`);
+      if (state.logs.length > 20) state.logs.pop();
+      const el = $("zvAuditLog");
+      if (el) el.innerHTML = state.logs.map(l => `<div>${esc(l)}</div>`).join("");
     };
 
     const userKey = (suffix) => "zv_v2_" + state.currentUser.toLowerCase() + "_" + suffix;
@@ -397,6 +391,28 @@
       return state.data.customers.find(c => c.id === state.activeCustomerId) || state.data.customers[0];
     };
 
+    function scorePass(p = "") {
+      let s = 0;
+      if (p.length >= 8) s++;
+      if (p.length >= 12) s++;
+      if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+      if (/[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p)) s++;
+      return s;
+    }
+
+    function renderRadar(files) {
+      const seen = new Set();
+      let weak = 0, reused = 0;
+      for (const f of files) {
+        const p = f.password || "";
+        if (!p) continue;
+        if (scorePass(p) < 3) weak++;
+        if (seen.has(p)) reused++;
+        seen.add(p);
+      }
+      $("zvHealthSummary").textContent = `Checked ${files.length} entries · Weak: ${weak} · Reused: ${reused}`;
+    }
+
     function render() {
       const loggedIn = Boolean(state.currentUser);
       const unlocked = Boolean(state.aesKey);
@@ -412,15 +428,17 @@
       $("zvTabLogin").className = isReg ? "btn-dark" : "btn-primary";
       $("zvTabRegister").className = isReg ? "btn-primary" : "btn-dark";
       $("zvAuthTitle").textContent = isReg ? "Create User Account" : "User Login";
-      $("zvAuthDesc").textContent = isReg ? "Naya user account banao. Uske baad Master Password set hoga." : "Apne email aur password se login karo.";
+      $("zvAuthDesc").textContent = isReg
+        ? "Create a new account. You will set a Master Password next."
+        : "Sign in with your email and account password.";
       $("zvAuthSubmitBtn").textContent = isReg ? "Create Account & Continue" : "Login";
 
       if (loggedIn && !unlocked) {
         const existing = hasMaster();
         $("zvMasterTitle").textContent = existing ? "Enter Master Password" : "Create Master Password";
         $("zvMasterDesc").textContent = existing
-          ? "User (" + state.currentUser + ") ka Master Password daalo."
-          : "User (" + state.currentUser + ") ke liye pehli baar Master Password banao.";
+          ? `Enter the Master Password for ${state.currentUser}.`
+          : `Create a Master Password for ${state.currentUser} to encrypt your vault.`;
         $("zvMasterConfirm").classList.toggle("hide", existing);
         $("zvMasterSubmitBtn").textContent = existing ? "Unlock Vault" : "Save Master Password & Open Vault";
       }
@@ -432,7 +450,7 @@
         const active = c.id === state.activeCustomerId;
         return `<button data-cid="${esc(c.id)}" class="cust-btn ${active ? "active" : ""}">
           <div style="font-weight:700;font-size:13px;">${esc(c.name)}</div>
-          <div style="font-size:11px;color:#9ca3af;">${esc(c.company || "Client")} · ${(c.files || []).length} items</div>
+          <div class="sub" style="font-size:11px;">${esc(c.company || "Client")} · ${(c.files || []).length} items</div>
         </button>`;
       }).join("");
 
@@ -440,41 +458,102 @@
       $("zvActiveCustTitle").textContent = cust.name;
       $("zvActiveCustMeta").textContent = (cust.company ? cust.company + " · " : "") + (cust.files || []).length + " saved items";
 
+      const isCreate = state.activePage === "create";
+      $("zvCreatePage").classList.toggle("hide", !isCreate);
+      $("zvSavedPage").classList.toggle("hide", isCreate);
+      $("zvNavCreateBtn").className = isCreate ? "btn-primary" : "btn-dark";
+      $("zvNavSavedBtn").className = !isCreate ? "btn-primary" : "btn-dark";
+      $("zvTogglePasswordsBtn").textContent = state.revealAll ? "Hide Passwords" : "Show Passwords";
+
+      const lastSaved = (cust.files || []).find(f => f.id === state.lastSavedId);
+      if (isCreate && lastSaved) {
+        $("zvSavedBanner").classList.remove("hide");
+        $("zvSavedBannerText").textContent = `"${lastSaved.title}" is saved in ${cust.name}.`;
+      } else {
+        $("zvSavedBanner").classList.add("hide");
+      }
+
       const q = ($("zvFileSearch").value || "").toLowerCase();
-      const files = (cust.files || []).filter(f =>
+      const allFiles = cust.files || [];
+      const files = allFiles.filter(f =>
         (f.title || "").toLowerCase().includes(q) ||
         (f.username || "").toLowerCase().includes(q) ||
         (f.content || "").toLowerCase().includes(q)
       );
 
-      $("zvFilesList").innerHTML = files.length ? files.map(f => `
-        <div class="file-card">
+      $("zvCardsGrid").innerHTML = files.length ? files.map(f => `
+        <div class="pass-card">
           <div class="row between">
-            <div>
-              <div style="font-weight:700;font-size:15px;">${esc(f.title || "Untitled")}</div>
-              <div style="font-size:12px;color:#9ca3af;">User: ${esc(f.username || "-")}</div>
-            </div>
-            <div class="row">
-              <button data-fid="${esc(f.id)}" data-act="copyPass" class="btn-primary">Copy Password</button>
-              <button data-fid="${esc(f.id)}" data-act="delete" class="btn-danger">Delete</button>
-            </div>
+            <div style="font-weight:700;font-size:15px;color:#eab308;">${esc(f.title || "Untitled")}</div>
+            <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(234,179,8,0.16);color:#eab308;font-weight:700;">SAVED</span>
           </div>
-          <div class="secret-box">
-            <div><strong>Password:</strong> ${state.revealAll ? esc(f.password || "") : "••••••••"}</div>
-            ${f.content ? `<div style="margin-top:6px;"><strong>Notes / File:</strong>\n${esc(f.content)}</div>` : ""}
+          <div class="sub" style="font-size:12px;">User: ${esc(f.username || "-")}</div>
+          <div class="sub" style="font-size:12px;">Pass: ${state.revealAll ? esc(f.password || "") : "••••••••"}</div>
+          <div class="row" style="margin-top:auto;padding-top:8px;">
+            <button data-fid="${esc(f.id)}" data-act="view" class="btn-primary" style="padding:6px 10px;font-size:11px;">View Details</button>
+            <button data-fid="${esc(f.id)}" data-act="edit" class="btn-dark" style="padding:6px 10px;font-size:11px;">Edit</button>
+            <button data-fid="${esc(f.id)}" data-act="delete" class="btn-danger" style="padding:6px 10px;font-size:11px;">Delete</button>
           </div>
         </div>
-      `).join("") : `<div class="file-card sub">Abhi koi password saved nahi hai. Upar se add karo.</div>`;
+      `).join("") : `<div class="pass-card sub" style="grid-column:1/-1;">No saved passwords yet. Use Create Password to add one.</div>`;
+
+      renderRadar(allFiles);
+    }
+
+    function openModal(id, editMode = false) {
+      const file = (getActiveCustomer().files || []).find(f => f.id === id);
+      if (!file) return;
+      state.modalId = id;
+      $("zvModalTitle").textContent = editMode ? "Edit Saved Entry" : (file.title || "Entry Details");
+
+      if (editMode) {
+        $("zvModalView").classList.add("hide");
+        $("zvModalEdit").classList.remove("hide");
+        $("zvEditTitle").value = file.title || "";
+        $("zvEditUser").value = file.username || "";
+        $("zvEditPass").value = file.password || "";
+        $("zvEditContent").value = file.content || "";
+      } else {
+        $("zvModalEdit").classList.add("hide");
+        $("zvModalView").classList.remove("hide");
+        $("zvModalView").innerHTML = `
+          <div class="secret-box" style="margin-top:0;margin-bottom:12px;">
+            <div><strong>Site / File:</strong> ${esc(file.title || "-")}</div>
+            <div style="margin-top:6px;"><strong>Username:</strong> ${esc(file.username || "-")}</div>
+            <div style="margin-top:6px;"><strong>Password:</strong> ${esc(file.password || "-")}</div>
+            ${file.content ? `<div style="margin-top:8px;"><strong>Notes / File:</strong>\n${esc(file.content)}</div>` : ""}
+          </div>
+          <div class="row">
+            <button id="zvModalCopyBtn" class="btn-primary">Copy Password</button>
+            <button id="zvModalToEditBtn" class="btn-dark">Edit Entry</button>
+          </div>
+        `;
+        $("zvModalCopyBtn").onclick = async () => {
+          await navigator.clipboard.writeText(file.password || "").catch(() => {});
+          setMsg("Password copied to clipboard.");
+          addLog(`Copied password for ${file.title}`);
+        };
+        $("zvModalToEditBtn").onclick = () => openModal(id, true);
+      }
+      $("zvModalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      $("zvModalBackdrop").classList.remove("open");
+      state.modalId = null;
     }
 
     function logout(msg = "Logged out.") {
       state.currentUser = "";
       state.aesKey = null;
+      state.lastSavedId = null;
+      state.activePage = "create";
       state.data = { customers: [] };
       $("zvAuthPass").value = "";
       $("zvMasterInput").value = "";
       $("zvMasterConfirm").value = "";
       setMsg(msg);
+      addLog("Logged out");
       render();
     }
 
@@ -484,25 +563,27 @@
     $("zvAuthSubmitBtn").onclick = async () => {
       const email = $("zvAuthEmail").value.trim().toLowerCase();
       const pass = $("zvAuthPass").value;
-      if (!email || !email.includes("@")) return setMsg("Valid email daalo.", true);
-      if (!pass || pass.length < 6) return setMsg("Password kam se kam 6 chars ka hona chahiye.", true);
+      if (!email || !email.includes("@")) return setMsg("Please enter a valid email.", true);
+      if (!pass || pass.length < 6) return setMsg("Account password must be at least 6 characters.", true);
 
       const users = loadUsers();
       if (state.authMode === "register") {
-        if (users[email]) return setMsg("Yeh email pehle se registered hai. Login tab use karo.", true);
+        if (users[email]) return setMsg("Account already exists. Switch to Login.", true);
         const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
         users[email] = { salt, passHash: await sha256Hex(salt + ":" + pass) };
         saveUsers(users);
         state.currentUser = email;
         state.aesKey = null;
-        setMsg("Account ban gaya! Ab Master Password set karo.");
+        setMsg("Account created. Set your Master Password to continue.");
+        addLog(`Registered ${email}`);
       } else {
         const acct = users[email];
-        if (!acct) return setMsg("Account nahi mila. Pehle Create Account tab se banao.", true);
-        if ((await sha256Hex(acct.salt + ":" + pass)) !== acct.passHash) return setMsg("Galat password.", true);
+        if (!acct) return setMsg("Account not found. Create an account first.", true);
+        if ((await sha256Hex(acct.salt + ":" + pass)) !== acct.passHash) return setMsg("Invalid account password.", true);
         state.currentUser = email;
         state.aesKey = null;
-        setMsg("Login successful! Ab Master Password daalo.");
+        setMsg("Signed in. Enter your Master Password to unlock.");
+        addLog(`Signed in as ${email}`);
       }
       render();
     };
@@ -512,49 +593,54 @@
     $("zvLockBtn").onclick = () => {
       state.aesKey = null;
       $("zvMasterInput").value = "";
-      setMsg("Vault locked. Dobara Master Password daalo.");
+      setMsg("Vault locked.");
+      addLog("Vault locked");
       render();
     };
 
     $("zvMasterSubmitBtn").onclick = async () => {
       const master = $("zvMasterInput").value;
       const confirmPass = $("zvMasterConfirm").value;
-      if (!master || master.length < 6) return setMsg("Master password kam se kam 6 chars ka hona chahiye.", true);
+      if (!master || master.length < 6) return setMsg("Master password must be at least 6 characters.", true);
       try {
         if (!hasMaster()) {
-          if (master !== confirmPass) return setMsg("Master password aur Confirm password match nahi kar rahe.", true);
+          if (master !== confirmPass) return setMsg("Master passwords do not match.", true);
           const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
           localStorage.setItem(userKey("salt"), salt);
           localStorage.setItem(userKey("master_hash"), await sha256Hex(salt + ":" + master));
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
-          setMsg("Master password set ho gaya!");
+          setMsg("Master password created and vault unlocked.");
+          addLog("Created Master Password");
         } else {
           const salt = localStorage.getItem(userKey("salt"));
           const savedHash = localStorage.getItem(userKey("master_hash"));
-          if ((await sha256Hex(salt + ":" + master)) !== savedHash) return setMsg("Galat Master Password!", true);
+          if ((await sha256Hex(salt + ":" + master)) !== savedHash) return setMsg("Incorrect Master Password.", true);
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
-          setMsg("Vault unlocked!");
+          setMsg("Vault unlocked.");
+          addLog("Unlocked vault");
         }
+        state.activePage = "create";
         render();
       } catch (e) {
         state.aesKey = null;
-        setMsg("Error: " + (e.message || e), true);
+        setMsg("Unlock failed: " + (e.message || e), true);
       }
     };
 
     $("zvAddCustBtn").onclick = async () => {
       const name = $("zvNewCustName").value.trim();
       const company = $("zvNewCustCompany").value.trim();
-      if (!name) return setMsg("Customer name daalo.", true);
+      if (!name) return setMsg("Please enter a customer name.", true);
       const cust = { id: "cust_" + Date.now(), name, company, files: [] };
       state.data.customers.push(cust);
       state.activeCustomerId = cust.id;
       $("zvNewCustName").value = "";
       $("zvNewCustCompany").value = "";
       await saveVaultData();
-      setMsg("Customer added: " + name);
+      setMsg(`Added customer: ${name}`);
+      addLog(`Added customer ${name}`);
       render();
     };
 
@@ -562,21 +648,34 @@
       const btn = e.target.closest("[data-cid]");
       if (!btn) return;
       state.activeCustomerId = btn.dataset.cid;
+      state.lastSavedId = null;
       localStorage.setItem(userKey("active_cust"), state.activeCustomerId);
       render();
     };
 
     $("zvDelCustBtn").onclick = async () => {
-      if (state.data.customers.length <= 1) return setMsg("Kam se kam 1 customer rehna chahiye.", true);
+      if (state.data.customers.length <= 1) return setMsg("At least one customer must remain.", true);
       const cust = getActiveCustomer();
       state.data.customers = state.data.customers.filter(c => c.id !== cust.id);
       state.activeCustomerId = state.data.customers[0].id;
+      state.lastSavedId = null;
       await saveVaultData();
-      setMsg("Customer deleted.");
+      setMsg(`Deleted customer: ${cust.name}`);
+      addLog(`Deleted customer ${cust.name}`);
       render();
     };
 
-    $("zvToggleAllBtn").onclick = () => { state.revealAll = !state.revealAll; render(); };
+    $("zvNavCreateBtn").onclick = () => { state.activePage = "create"; render(); };
+    $("zvNavSavedBtn").onclick = () => { state.activePage = "saved"; render(); };
+    $("zvBannerOpenSavedBtn").onclick = () => { state.activePage = "saved"; render(); };
+    $("zvBannerViewBtn").onclick = () => { if (state.lastSavedId) openModal(state.lastSavedId, false); };
+    $("zvTogglePasswordsBtn").onclick = () => { state.revealAll = !state.revealAll; render(); };
+
+    $("zvFileUpload").onchange = () => {
+      const f = $("zvFileUpload").files?.[0];
+      $("zvFileName").textContent = f ? `· ${f.name}` : "";
+      if (f) addLog(`Selected file ${f.name}`);
+    };
 
     $("zvAddFileBtn").onclick = async () => {
       const cust = getActiveCustomer();
@@ -584,107 +683,79 @@
       const username = $("zvFileUser").value.trim();
       const password = $("zvFilePass").value;
       let content = $("zvFileContent").value;
-      const fileInput = $("zvFileUpload");
-      if (fileInput.files && fileInput.files[0]) {
-        const text = await fileInput.files[0].text().catch(() => "");
-        content = (content ? content + "\n\n" : "") + "--- " + fileInput.files[0].name + " ---\n" + text;
-      }
-      if (!title && !password && !content) return setMsg("Site name, password ya file content mein se kuch daalo.", true);
+      const file = $("zvFileUpload").files?.[0];
 
-      cust.files = cust.files || [];
-      cust.files.unshift({
+      if (file) {
+        const text = await file.text().catch(() => "");
+        content = (content ? content + "\n\n" : "") + `--- ${file.name} ---\n` + text;
+      }
+      if (!title && !password && !content) return setMsg("Provide a site/file name, password, or content.", true);
+
+      const entry = {
         id: "file_" + Date.now(),
-        title: title || (fileInput.files?.[0]?.name || "Untitled"),
-        username, password, content
-      });
+        title: title || (file ? file.name : "Untitled Entry"),
+        username,
+        password,
+        content
+      };
+      cust.files = cust.files || [];
+      cust.files.unshift(entry);
+      state.lastSavedId = entry.id;
+
       $("zvFileTitle").value = "";
       $("zvFileUser").value = "";
       $("zvFilePass").value = "";
       $("zvFileContent").value = "";
-      fileInput.value = "";
+      $("zvFileUpload").value = "";
+      $("zvFileName").textContent = "";
+
       await saveVaultData();
-      setMsg("Saved under " + cust.name);
+      setMsg(`Saved "${entry.title}" under ${cust.name}.`);
+      addLog(`Saved entry ${entry.title}`);
       render();
     };
 
     $("zvFileSearch").oninput = render;
 
-    $("zvFilesList").onclick = async (e) => {
+    $("zvCardsGrid").onclick = async (e) => {
       const btn = e.target.closest("button[data-act]");
       if (!btn) return;
-      const cust = getActiveCustomer();
-      const file = (cust.files || []).find(x => x.id === btn.dataset.fid);
-      if (!file) return;
-      if (btn.dataset.act === "copyPass") {
-        await navigator.clipboard.writeText(file.password || "");
-        setMsg("Password copied: " + file.title);
-      } else if (btn.dataset.act === "delete") {
-        cust.files = cust.files.filter(x => x.id !== file.id);
+      const id = btn.dataset.fid;
+      const act = btn.dataset.act;
+      if (act === "view") return openModal(id, false);
+      if (act === "edit") return openModal(id, true);
+      if (act === "delete") {
+        const cust = getActiveCustomer();
+        cust.files = (cust.files || []).filter(f => f.id !== id);
+        if (state.lastSavedId === id) state.lastSavedId = null;
         await saveVaultData();
-        setMsg("Deleted.");
+        setMsg("Entry deleted.");
+        addLog("Deleted saved entry");
         render();
       }
     };
 
-    render();
-  })();
-  </script>
+    $("zvSaveEditBtn").onclick = async () => {
+      if (!state.modalId) return;
+      const cust = getActiveCustomer();
+      const file = (cust.files || []).find(f => f.id === state.modalId);
+      if (!file) return;
+      file.title = $("zvEditTitle").value.trim() || "Untitled Entry";
+      file.username = $("zvEditUser").value.trim();
+      file.password = $("zvEditPass").value;
+      file.content = $("zvEditContent").value;
+      await saveVaultData();
+      setMsg(`Updated "${file.title}".`);
+      addLog(`Updated entry ${file.title}`);
+      closeModal();
+      render();
+    };
 
-<script id="zv-innovative-pack">
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const logs = [];
-  const pushLog = (text) => {
-    const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    logs.unshift("[" + ts + "] " + text);
-    if (logs.length > 20) logs.pop();
-    const el = $("zvAuditLog");
-    if (el) el.innerHTML = logs.map(l => "<div>" + l.replace(/</g, "&lt;") + "</div>").join("");
-  };
+    $("zvModalClose").onclick = closeModal;
+    $("zvCancelEditBtn").onclick = closeModal;
+    $("zvModalBackdrop").onclick = (e) => { if (e.target === $("zvModalBackdrop")) closeModal(); };
 
-  const scorePass = (p = "") => {
-    let s = 0;
-    if (p.length >= 8) s++;
-    if (p.length >= 12) s++;
-    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
-    if (/[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p)) s++;
-    return s;
-  };
-
-  const refreshRadar = () => {
-    const h = $("zvHealthSummary");
-    if (!h) return;
-    const cards = [...document.querySelectorAll("#zvFilesList .secret-box")];
-    const passTexts = cards.map(c => (c.textContent.match(/Password:s*([^
-]+)/) || [])[1] || "").filter(t => t && !/^•+$/.test(t.trim()));
-    const seen = new Set();
-    let weak = 0, reused = 0;
-    for (const p of passTexts) {
-      if (scorePass(p) < 3) weak++;
-      if (seen.has(p)) reused++;
-      seen.add(p);
-    }
-    h.textContent = "Checked " + passTexts.length + " visible secrets · Weak: " + weak + " · Reused: " + reused;
-  };
-
-  document.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "zvFileUpload") {
-      const f = e.target.files && e.target.files[0];
-      const lbl = $("zvFileName");
-      if (lbl) lbl.textContent = f ? " · " + f.name : "";
-      if (f) pushLog("Selected file: " + f.name);
-    }
-  });
-
-  document.addEventListener("click", (e) => {
-    const btn = e.target.closest("button");
-    if (!btn) return;
-    if (btn.id === "zvAddFileBtn") pushLog("Saved password/file entry");
-    if (btn.id === "zvAddCustBtn") pushLog("Added customer");
-    if (btn.id === "zvLockBtn") pushLog("Vault locked");
-    if (btn.id === "zvLogoutBtn") pushLog("Logged out");
-    if (btn.dataset && btn.dataset.act === "copyPass") pushLog("Copied password to clipboard");
-    if (btn.id === "zvExportEncBtn") {
+    $("zvExportEncBtn").onclick = () => {
       const dump = {};
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
@@ -697,261 +768,11 @@
       a.download = "zerovault-encrypted-snapshot.json";
       a.click();
       URL.revokeObjectURL(url);
-      pushLog("Exported encrypted snapshot");
-    }
-    setTimeout(refreshRadar, 120);
-  });
+      addLog("Exported encrypted snapshot");
+    };
 
-  setInterval(refreshRadar, 1200);
-})();
-</script>
-
-<div id="zvModalBackdrop" class="zv-modal-backdrop" role="dialog" aria-modal="true">
-  <div class="zv-modal">
-    <div class="row between" style="margin-bottom:12px;">
-      <h3 id="zvModalTitle" style="margin:0;font-size:16px;">Entry Details</h3>
-      <button id="zvModalClose" class="btn-dark" style="padding:6px 10px;">Close</button>
-    </div>
-    <div id="zvModalView"></div>
-    <div id="zvModalEdit" class="hide">
-      <input id="zvEditTitle" placeholder="Site / File Name" />
-      <input id="zvEditUser" placeholder="Username / Email" />
-      <input id="zvEditPass" type="text" placeholder="Password" />
-      <textarea id="zvEditContent" rows="4" placeholder="Notes / File Content"></textarea>
-      <div class="row">
-        <button id="zvSaveEditBtn" class="btn-primary">Save Changes</button>
-        <button id="zvCancelEditBtn" class="btn-dark">Cancel</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-
-<script id="zv-cards-controller">
-(() => {
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;" }[c]));
-
-  let activePage = "create"; // "create" | "saved"
-  let modalFileId = null;
-
-  function ensureSeparatePages() {
-    const workspace = $("zvWorkspace");
-    const filesList = $("zvFilesList");
-    const addFileBtn = $("zvAddFileBtn");
-    const searchInput = $("zvFileSearch");
-    if (!workspace || !filesList || !addFileBtn || !searchInput) return;
-
-    const rightCard = filesList.parentElement;
-    if (!rightCard) return;
-
-    if (!$("zvPageTabs")) {
-      const tabs = document.createElement("div");
-      tabs.id = "zvPageTabs";
-      tabs.className = "zv-nav-tabs";
-      tabs.innerHTML = `
-        <button id="zvTabCreatePage" type="button" class="zv-nav-tab btn-primary">Create Password</button>
-        <button id="zvTabSavedPage" type="button" class="zv-nav-tab btn-dark">Saved Cards</button>
-      `;
-      rightCard.insertBefore(tabs, rightCard.firstChild);
-    }
-
-    if (!$("zvSavedBanner")) {
-      const banner = document.createElement("div");
-      banner.id = "zvSavedBanner";
-      banner.className = "zv-saved-banner";
-      banner.innerHTML = `
-        <div><strong style="color:#eab308;">SAVED</strong> — <span id="zvSavedBannerText">Password card saved.</span></div>
-        <div class="row">
-          <button id="zvBannerViewBtn" type="button" class="btn-primary" style="padding:6px 10px;font-size:11px;">View Details</button>
-          <button id="zvBannerGoSavedBtn" type="button" class="btn-dark" style="padding:6px 10px;font-size:11px;">Go to Saved Page</button>
-        </div>
-      `;
-      $("zvPageTabs").insertAdjacentElement("afterend", banner);
-    }
-
-    const createCard = addFileBtn.closest(".file-card");
-    if (createCard) createCard.id = "zvCreatePageView";
-
-    if (!$("zvSavedPageView")) {
-      const savedView = document.createElement("div");
-      savedView.id = "zvSavedPageView";
-      const grid = document.createElement("div");
-      grid.id = "zvCardsGrid";
-      grid.className = "zv-cards-grid";
-      searchInput.parentNode.insertBefore(savedView, searchInput);
-      savedView.appendChild(searchInput);
-      savedView.appendChild(grid);
-      filesList.style.display = "none";
-    }
-
-    applyPage();
-  }
-
-  function applyPage() {
-    const createView = $("zvCreatePageView");
-    const savedView = $("zvSavedPageView");
-    const tCreate = $("zvTabCreatePage");
-    const tSaved = $("zvTabSavedPage");
-    if (!createView || !savedView || !tCreate || !tSaved) return;
-
-    const isCreate = activePage === "create";
-    createView.style.display = isCreate ? "block" : "none";
-    savedView.style.display = isCreate ? "none" : "block";
-    tCreate.className = "zv-nav-tab " + (isCreate ? "btn-primary" : "btn-dark");
-    tSaved.className = "zv-nav-tab " + (!isCreate ? "btn-primary" : "btn-dark");
-  }
-
-  function getEntries() {
-    return [...document.querySelectorAll("#zvFilesList .file-card")].map((el, i) => {
-      const title = el.querySelector("div[style*=\"font-weight:700\"]")?.textContent?.trim() || "Untitled";
-      const userLine = el.querySelector("div[style*=\"color:#9ca3af\"]")?.textContent || "";
-      const username = userLine.replace(/^User:\s*/i, "").trim();
-      const boxText = el.querySelector(".secret-box")?.textContent || "";
-      const password = (boxText.match(/Password:\s*([^\n]+)/) || [])[1]?.trim() || "";
-      const content = (boxText.match(/Notes \/ File:\s*([\s\S]*)$/) || [])[1]?.trim() || "";
-      const id = el.querySelector("button[data-fid]")?.dataset.fid || ("row_" + i);
-      return { id, title, username, password, content };
-    });
-  }
-
-  function renderCards() {
-    const grid = $("zvCardsGrid");
-    if (!grid) return;
-    const entries = getEntries();
-    if (!entries.length) {
-      grid.innerHTML = `<div class="file-card sub" style="grid-column:1/-1;">Koi saved card nahi hai. Create Password page se add karo.</div>`;
-      return;
-    }
-    grid.innerHTML = entries.map(e => `
-      <div class="zv-pass-card">
-        <div class="row between">
-          <div style="font-weight:700;font-size:15px;color:#eab308;">${esc(e.title)}</div>
-          <span style="font-size:10px;padding:2px 8px;border-radius:999px;background:rgba(234,179,8,0.16);color:#eab308;font-weight:700;">SAVED</span>
-        </div>
-        <div class="sub" style="font-size:12px;">User: ${esc(e.username || "-")}</div>
-        <div class="sub" style="font-size:12px;">Pass: ${esc(e.password || "••••••••")}</div>
-        <div class="row" style="margin-top:auto;padding-top:8px;">
-          <button type="button" class="btn-primary zv-view-btn" data-id="${esc(e.id)}" style="padding:6px 10px;font-size:11px;">View Details</button>
-          <button type="button" class="btn-dark zv-edit-btn" data-id="${esc(e.id)}" style="padding:6px 10px;font-size:11px;">Edit</button>
-          <button type="button" class="btn-danger zv-del-btn" data-id="${esc(e.id)}" style="padding:6px 10px;font-size:11px;">Delete</button>
-        </div>
-      </div>
-    `).join("");
-  }
-
-  function openModal(id, editMode = false) {
-    const item = getEntries().find(x => x.id === id);
-    if (!item) return;
-    modalFileId = id;
-    $("zvModalTitle").textContent = editMode ? "Edit Saved Entry" : (item.title + " — Details");
-
-    if (editMode) {
-      $("zvModalView").classList.add("hide");
-      $("zvModalEdit").classList.remove("hide");
-      $("zvEditTitle").value = item.title;
-      $("zvEditUser").value = item.username;
-      $("zvEditPass").value = item.password === "••••••••" ? "" : item.password;
-      $("zvEditContent").value = item.content;
-    } else {
-      $("zvModalEdit").classList.add("hide");
-      $("zvModalView").classList.remove("hide");
-      $("zvModalView").innerHTML = `
-        <div class="secret-box" style="margin-top:0;margin-bottom:12px;">
-          <div><strong>Site / File:</strong> ${esc(item.title)}</div>
-          <div style="margin-top:6px;"><strong>Username:</strong> ${esc(item.username || "-")}</div>
-          <div style="margin-top:6px;"><strong>Password:</strong> ${esc(item.password || "-")}</div>
-          ${item.content ? `<div style="margin-top:8px;"><strong>Notes / File:</strong>\n${esc(item.content)}</div>` : ""}
-        </div>
-        <div class="row">
-          <button type="button" id="zvModalCopyBtn" class="btn-primary">Copy Password</button>
-          <button type="button" id="zvModalSwitchEditBtn" class="btn-dark">Edit Card</button>
-        </div>
-      `;
-      $("zvModalCopyBtn")?.addEventListener("click", async () => {
-        if (item.password && item.password !== "••••••••") {
-          await navigator.clipboard.writeText(item.password).catch(() => {});
-          $("zvMsg").textContent = "Copied password for " + item.title;
-        }
-      });
-      $("zvModalSwitchEditBtn")?.addEventListener("click", () => openModal(id, true));
-    }
-    $("zvModalBackdrop").classList.add("open");
-  }
-
-  function closeModal() {
-    $("zvModalBackdrop").classList.remove("open");
-    modalFileId = null;
-  }
-
-  document.addEventListener("click", (e) => {
-    const t = e.target;
-    if (t.id === "zvTabCreatePage") { activePage = "create"; applyPage(); }
-    if (t.id === "zvTabSavedPage" || t.id === "zvBannerGoSavedBtn") {
-      activePage = "saved";
-      applyPage();
-      renderCards();
-    }
-    if (t.id === "zvBannerViewBtn") {
-      const first = getEntries()[0];
-      if (first) openModal(first.id, false);
-    }
-    if (t.id === "zvModalClose" || t.id === "zvCancelEditBtn" || t === $("zvModalBackdrop")) closeModal();
-
-    if (t.classList?.contains("zv-view-btn")) openModal(t.dataset.id, false);
-    if (t.classList?.contains("zv-edit-btn")) openModal(t.dataset.id, true);
-    if (t.classList?.contains("zv-del-btn")) {
-      const origDel = document.querySelector(`#zvFilesList button[data-fid="${CSS.escape(t.dataset.id)}"][data-act="delete"]`);
-      if (origDel) { origDel.click(); setTimeout(renderCards, 80); }
-    }
-
-    if (t.id === "zvSaveEditBtn" && modalFileId) {
-      const origDel = document.querySelector(`#zvFilesList button[data-fid="${CSS.escape(modalFileId)}"][data-act="delete"]`);
-      const title = $("zvEditTitle").value.trim();
-      const username = $("zvEditUser").value.trim();
-      const password = $("zvEditPass").value;
-      const content = $("zvEditContent").value;
-
-      if ($("zvFileTitle") && $("zvAddFileBtn")) {
-        if (origDel) origDel.click();
-        setTimeout(() => {
-          $("zvFileTitle").value = title;
-          $("zvFileUser").value = username;
-          $("zvFilePass").value = password;
-          $("zvFileContent").value = content;
-          $("zvAddFileBtn").click();
-          setTimeout(() => {
-            closeModal();
-            activePage = "saved";
-            applyPage();
-            renderCards();
-          }, 120);
-        }, 80);
-      }
-    }
-
-    if (t.id === "zvAddFileBtn") {
-      const title = $("zvFileTitle")?.value?.trim() || "Saved Entry";
-      setTimeout(() => {
-        ensureSeparatePages();
-        renderCards();
-        const banner = $("zvSavedBanner");
-        const txt = $("zvSavedBannerText");
-        if (banner && txt) {
-          txt.textContent = `"${title}" saved as card.`;
-          banner.style.display = "flex";
-        }
-      }, 150);
-    }
-  });
-
-  setInterval(() => {
-    if ($("zvWorkspace") && !$("zvWorkspace").classList.contains("hide")) {
-      ensureSeparatePages();
-      renderCards();
-    }
-  }, 800);
-})();
-</script>
+    render();
+  })();
+  </script>
 </body>
 </html>
