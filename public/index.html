@@ -125,7 +125,7 @@
               <input id="zvFileTitle" placeholder="Site / File Name" />
               <input id="zvFileUser" placeholder="Username / Email" />
               <input id="zvFilePass" type="password" placeholder="Password" />
-              <input id="zvFileUpload" type="file" style="padding:8px;font-size:12px;" />
+              <label for="zvFileUpload" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:8px;border:1px dashed #eab308;background:#121520;color:#eab308;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:10px;">Upload File<span id="zvFileName" style="color:#9ca3af;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;"></span></label><input id="zvFileUpload" type="file" style="display:none;" />
             </div>
             <textarea id="zvFileContent" rows="2" placeholder="Notes / extra details (optional)..."></textarea>
             <button id="zvAddFileBtn" class="btn-primary">Save Password</button>
@@ -134,6 +134,16 @@
           <input id="zvFileSearch" placeholder="Search saved passwords..." />
           <div id="zvFilesList"></div>
         </div>
+
+      <div class="file-card" style="margin-top:16px;">
+        <div class="row between" style="margin-bottom:8px;">
+          <div style="font-size:13px;font-weight:700;color:#eab308;">Security Radar & Activity Log</div>
+          <button id="zvExportEncBtn" class="btn-dark" style="padding:6px 10px;font-size:12px;">Export Encrypted Snapshot</button>
+        </div>
+        <div id="zvHealthSummary" class="sub" style="margin-bottom:8px;"></div>
+        <div id="zvAuditLog" style="max-height:140px;overflow:auto;font-size:12px;color:#cbd5e1;display:grid;gap:4px;"></div>
+      </div>
+    
       </div>
     </div>
   </div>
@@ -459,5 +469,81 @@
     render();
   })();
   </script>
+
+<script id="zv-innovative-pack">
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const logs = [];
+  const pushLog = (text) => {
+    const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    logs.unshift("[" + ts + "] " + text);
+    if (logs.length > 20) logs.pop();
+    const el = $("zvAuditLog");
+    if (el) el.innerHTML = logs.map(l => "<div>" + l.replace(/</g, "&lt;") + "</div>").join("");
+  };
+
+  const scorePass = (p = "") => {
+    let s = 0;
+    if (p.length >= 8) s++;
+    if (p.length >= 12) s++;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+    if (/[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p)) s++;
+    return s;
+  };
+
+  const refreshRadar = () => {
+    const h = $("zvHealthSummary");
+    if (!h) return;
+    const cards = [...document.querySelectorAll("#zvFilesList .secret-box")];
+    const passTexts = cards.map(c => (c.textContent.match(/Password:s*([^
+]+)/) || [])[1] || "").filter(t => t && !/^•+$/.test(t.trim()));
+    const seen = new Set();
+    let weak = 0, reused = 0;
+    for (const p of passTexts) {
+      if (scorePass(p) < 3) weak++;
+      if (seen.has(p)) reused++;
+      seen.add(p);
+    }
+    h.textContent = "Checked " + passTexts.length + " visible secrets · Weak: " + weak + " · Reused: " + reused;
+  };
+
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "zvFileUpload") {
+      const f = e.target.files && e.target.files[0];
+      const lbl = $("zvFileName");
+      if (lbl) lbl.textContent = f ? " · " + f.name : "";
+      if (f) pushLog("Selected file: " + f.name);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    if (btn.id === "zvAddFileBtn") pushLog("Saved password/file entry");
+    if (btn.id === "zvAddCustBtn") pushLog("Added customer");
+    if (btn.id === "zvLockBtn") pushLog("Vault locked");
+    if (btn.id === "zvLogoutBtn") pushLog("Logged out");
+    if (btn.dataset && btn.dataset.act === "copyPass") pushLog("Copied password to clipboard");
+    if (btn.id === "zvExportEncBtn") {
+      const dump = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("zv_v2_")) dump[k] = localStorage.getItem(k);
+      }
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), vault: dump }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "zerovault-encrypted-snapshot.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      pushLog("Exported encrypted snapshot");
+    }
+    setTimeout(refreshRadar, 120);
+  });
+
+  setInterval(refreshRadar, 1200);
+})();
+</script>
 </body>
 </html>
