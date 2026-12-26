@@ -1,364 +1,327 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ZeroVault — Offline Encrypted Vault</title>
-  <link rel="stylesheet" href="/styles.css" />
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ZeroVault — Multi-User Password Vault</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #090b10;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; }
+    .sub { font-size: 13px; color: #9ca3af; }
+    .card { background: #121520; border: 1px solid #262c3d; border-radius: 14px; padding: 24px; }
+    .auth-box { max-width: 440px; margin: 36px auto; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      border: 1px solid #2f364b;
+      background: #0a0c12;
+      color: #fff;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-primary { background: #eab308; color: #111; }
+    .btn-dark { background: #151822; color: #fff; border: 1px solid #3f3f46; }
+    .btn-danger { background: transparent; color: #f87171; border: 1px solid #7f1d1d; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs button { flex: 1; }
+    .grid { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+    .cust-btn { width: 100%; text-align: left; padding: 10px; border-radius: 9px; border: 1px solid #262c3d; background: #0c0f16; color: #fff; margin-bottom: 6px; }
+    .cust-btn.active { border-color: #eab308; background: #1c2233; }
+    .file-card { background: #0c0f16; border: 1px solid #222738; border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .msg { min-height: 20px; font-size: 13px; margin-bottom: 14px; color: #4ade80; }
+    .badge { font-size: 12px; color: #eab308; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .between { justify-content: space-between; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+    .secret-box { margin-top: 10px; padding: 10px; border-radius: 8px; background: #121520; font-size: 12px; white-space: pre-wrap; color: #e5e7eb; }
+    .hide { display: none !important; }
+  </style>
 </head>
 <body>
-  <main class="wrap">
-    <header class="top">
+  <div class="wrap">
+    <div class="top">
       <div>
         <h1>ZeroVault</h1>
-        <small id="statusText">Locked (Zero-Knowledge, Offline)</small>
+        <div class="sub">Multi-User Login → Master Password → Multi-Customer Vault</div>
       </div>
       <div class="row">
-        <button id="exportBtn" class="btn ghost" type="button">Export Backup</button>
-        <label class="btn ghost">Sync / Import <input id="importInput" type="file" accept=".json" hidden /></label>
-        <button id="lockBtn" class="btn danger" type="button" hidden>Lock</button>
+        <span id="zvBadge" class="badge"></span>
+        <button id="zvLockBtn" class="btn-dark hide">Lock Vault</button>
+        <button id="zvLogoutBtn" class="btn-danger hide">Logout</button>
       </div>
-    </header>
+    </div>
 
-    <section id="authCard" class="card center-card">
-      <h2 id="authTitle">Unlock ZeroVault</h2>
-      <p class="muted">All data is encrypted client-side via PBKDF2 + AES-GCM before storage.</p>
-      <form id="authForm" class="stack">
-        <input id="masterPass" type="password" placeholder="Master Password (min 8 chars)" minlength="8" required />
-        <button class="btn primary" type="submit" id="authSubmit">Unlock Vault</button>
-      </form>
-    </section>
+    <div id="zvMsg" class="msg"></div>
 
-    <section id="vaultSection" hidden>
-      <div class="vault-grid">
-        <div>
-          <form id="entryForm" class="card grid">
-            <input name="title" placeholder="Service (e.g. GitHub)" required />
-            <input name="username" placeholder="Username / Email" required />
-            <input name="url" placeholder="https://..." />
-            <input name="secret" type="password" placeholder="Password / Secret" required />
-            <button class="btn primary full" type="submit">+ Add New Entry</button>
-          </form>
-          <input id="searchInput" class="search-box" placeholder="Search saved vault entries..." />
-          <div id="entriesList" class="stack"></div>
+    <!-- Step 1: Login / Register -->
+    <div id="zvAuthBox" class="card auth-box">
+      <div class="tabs">
+        <button id="zvTabLogin" class="btn-primary">Login</button>
+        <button id="zvTabRegister" class="btn-dark">Create Account</button>
+      </div>
+      <h2 id="zvAuthTitle" style="margin:0 0 6px;font-size:20px;">User Login</h2>
+      <p id="zvAuthDesc" class="sub" style="margin:0 0 14px;">Apne email aur password se login karo.</p>
+      <input id="zvAuthEmail" type="email" placeholder="User Email" />
+      <input id="zvAuthPass" type="password" placeholder="Account Password (min 6 chars)" />
+      <button id="zvAuthSubmitBtn" class="btn-primary" style="width:100%;">Login</button>
+    </div>
+
+    <!-- Step 2: Master Password -->
+    <div id="zvMasterBox" class="card auth-box hide">
+      <h2 id="zvMasterTitle" style="margin:0 0 6px;font-size:20px;">Master Password</h2>
+      <p id="zvMasterDesc" class="sub" style="margin:0 0 14px;"></p>
+      <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" />
+      <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password" class="hide" />
+      <button id="zvMasterSubmitBtn" class="btn-primary" style="width:100%;">Unlock Vault</button>
+      <button id="zvMasterLogoutBtn" class="btn-dark" style="width:100%;margin-top:8px;">Logout User</button>
+    </div>
+
+    <!-- Step 3: Multi-Customer Workspace -->
+    <div id="zvWorkspace" class="hide">
+      <div class="grid">
+        <div class="card" style="padding:16px;">
+          <h3 style="margin:0 0 10px;font-size:15px;">Customers</h3>
+          <input id="zvNewCustName" placeholder="Customer Name" />
+          <input id="zvNewCustCompany" placeholder="Company / Tag (optional)" />
+          <button id="zvAddCustBtn" class="btn-primary" style="width:100%;margin-bottom:12px;">+ Add Customer</button>
+          <div id="zvCustList"></div>
         </div>
-        <aside class="card arch-box">
-          <h3>Zero-Knowledge Architecture</h3>
-          <div class="arch-grid">
-            <div class="tile"><strong>PBKDF2</strong><small>Key Derivation</small></div>
-            <div class="tile"><strong>AES-GCM</strong><small>256-bit Encryption</small></div>
-            <div class="tile"><strong>SQLite</strong><small>Local Vault DB</small></div>
-            <div class="tile"><strong>Zero Server</strong><small>Offline First</small></div>
-          </div>
-        </aside>
-      </div>
-    </section>
-  </main>
-  <script src="/app.js"></script>
 
-<script id="zv-multi-user-vault">
-(() => {
-  const enc = new TextEncoder();
-  const dec = new TextDecoder();
-
-  const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
-  const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",""":"&quot;","'":"&#39;" }[c]));
-
-  async function sha256Hex(text) {
-    const buf = await crypto.subtle.digest("SHA-256", enc.encode(text));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
-  }
-
-  async function deriveAesKey(masterPass, saltB64) {
-    const baseKey = await crypto.subtle.importKey("raw", enc.encode(masterPass), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey(
-      { name: "PBKDF2", salt: unb64(saltB64), iterations: 120000, hash: "SHA-256" },
-      baseKey,
-      { name: "AES-GCM", length: 256 },
-      false,
-      ["encrypt", "decrypt"]
-    );
-  }
-
-  async function encryptJson(key, obj) {
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj)));
-    return { iv: b64(iv), ct: b64(ct) };
-  }
-
-  async function decryptJson(key, payload) {
-    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, key, unb64(payload.ct));
-    return JSON.parse(dec.decode(pt));
-  }
-
-  const USERS_KEY = "zv_accounts_v1";
-  const SESSION_KEY = "zv_active_user_v1";
-
-  function loadUsers() {
-    try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); }
-    catch { return {}; }
-  }
-
-  function saveUsers(users) {
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-  }
-
-  const state = {
-    authMode: "login",
-    currentUser: "",
-    aesKey: null,
-    activeCustomerId: "",
-    data: { customers: [] },
-    revealAll: true
-  };
-
-  function userKey(suffix) {
-    return "zv_u_" + state.currentUser.toLowerCase() + "_" + suffix;
-  }
-
-  function hasMasterForUser() {
-    return Boolean(
-      state.currentUser &&
-      localStorage.getItem(userKey("salt")) &&
-      localStorage.getItem(userKey("master_hash"))
-    );
-  }
-
-  function setMsg(text, isErr = false) {
-    const el = document.getElementById("zvMsg");
-    if (!el) return;
-    el.textContent = text;
-    el.style.color = isErr ? "#f87171" : "#4ade80";
-  }
-
-  function ensureDefaultCustomer() {
-    if (!Array.isArray(state.data.customers) || !state.data.customers.length) {
-      state.data.customers = [{ id: "cust-default", name: "Default Customer", company: "", files: [] }];
-    }
-    if (!state.activeCustomerId || !state.data.customers.some(c => c.id === state.activeCustomerId)) {
-      state.activeCustomerId = state.data.customers[0].id;
-    }
-  }
-
-  async function saveVaultData() {
-    ensureDefaultCustomer();
-    if (!state.aesKey) return;
-    const payload = await encryptJson(state.aesKey, state.data);
-    localStorage.setItem(userKey("blob"), JSON.stringify(payload));
-    localStorage.setItem(userKey("active_cust"), state.activeCustomerId);
-  }
-
-  async function loadVaultData() {
-    const raw = localStorage.getItem(userKey("blob"));
-    if (!raw) {
-      state.data = { customers: [{ id: "cust-default", name: "Default Customer", company: "", files: [] }] };
-      state.activeCustomerId = "cust-default";
-      await saveVaultData();
-      return;
-    }
-    state.data = await decryptJson(state.aesKey, JSON.parse(raw));
-    state.activeCustomerId = localStorage.getItem(userKey("active_cust")) || "";
-    ensureDefaultCustomer();
-  }
-
-  function getActiveCustomer() {
-    ensureDefaultCustomer();
-    return state.data.customers.find(c => c.id === state.activeCustomerId) || state.data.customers[0];
-  }
-
-  function mount() {
-    document.body.innerHTML = `
-      <div style="min-height:100vh;background:#090b10;color:#f3f4f6;font-family:system-ui,-apple-system,sans-serif;padding:24px 16px;">
-        <div style="max-width:1060px;margin:0 auto;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
+        <div class="card" style="padding:20px;">
+          <div class="row between" style="margin-bottom:14px;">
             <div>
-              <h1 style="margin:0;font-size:24px;font-weight:800;">ZeroVault · Multi-User</h1>
-              <div style="font-size:13px;color:#9ca3af;">Account Login/Register → Master Password → Multi-Customer Vault</div>
+              <h2 id="zvActiveCustTitle" style="margin:0;font-size:20px;">Customer</h2>
+              <div id="zvActiveCustMeta" class="sub"></div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <span id="zvBadge" style="font-size:12px;color:#eab308;"></span>
-              <button id="zvLockBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #3f3f46;background:#151822;color:#fff;cursor:pointer;">Lock Vault</button>
-              <button id="zvLogoutBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #7f1d1d;background:#151822;color:#f87171;cursor:pointer;">Logout</button>
-            </div>
-          </div>
-
-          <div id="zvMsg" style="min-height:20px;font-size:13px;margin-bottom:14px;color:#4ade80;"></div>
-
-          <!-- Step 1: Multi-User Login / Register -->
-          <div id="zvAuthBox" style="max-width:440px;margin:40px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:26px;">
-            <div style="display:flex;gap:8px;margin-bottom:16px;">
-              <button id="zvTabLogin" style="flex:1;padding:9px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Login</button>
-              <button id="zvTabRegister" style="flex:1;padding:9px;border-radius:8px;border:1px solid #334155;background:#0a0c12;color:#cbd5e1;font-weight:700;cursor:pointer;">Create Account</button>
-            </div>
-            <h2 id="zvAuthTitle" style="margin:0 0 6px;font-size:20px;">User Login</h2>
-            <p id="zvAuthDesc" style="margin:0 0 14px;font-size:13px;color:#9ca3af;">Apne user account se login karo.</p>
-            <input id="zvAuthEmail" type="email" placeholder="User Email" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-            <input id="zvAuthPass" type="password" placeholder="Account Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-            <button id="zvAuthSubmitBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Login</button>
-          </div>
-
-          <!-- Step 2: Per-User Master Password -->
-          <div id="zvMasterBox" style="display:none;max-width:440px;margin:40px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:26px;">
-            <h2 id="zvMasterTitle" style="margin:0 0 6px;font-size:20px;">Master Password</h2>
-            <p id="zvMasterDesc" style="margin:0 0 14px;font-size:13px;color:#9ca3af;"></p>
-            <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-            <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password" style="display:none;width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-            <button id="zvMasterSubmitBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Unlock Vault</button>
-            <button id="zvMasterLogoutBtn" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;cursor:pointer;">Logout User</button>
-          </div>
-
-          <!-- Step 3: Vault Workspace -->
-          <div id="zvWorkspace" style="display:none;">
-            <div style="display:grid;grid-template-columns:260px 1fr;gap:16px;align-items:start;">
-              <div style="background:#121520;border:1px solid #262c3d;border-radius:14px;padding:16px;">
-                <h3 style="margin:0 0 10px;font-size:15px;">Customers</h3>
-                <input id="zvNewCustName" placeholder="Customer Name" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-                <input id="zvNewCustCompany" placeholder="Company / Tag (optional)" style="width:100%;box-sizing:border-box;padding:8px 10px;margin-bottom:8px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
-                <button id="zvAddCustBtn" style="width:100%;padding:9px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;margin-bottom:12px;">+ Add Customer</button>
-                <div id="zvCustList" style="display:grid;gap:6px;"></div>
-              </div>
-
-              <div style="background:#121520;border:1px solid #262c3d;border-radius:14px;padding:20px;">
-                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
-                  <div>
-                    <h2 id="zvActiveCustTitle" style="margin:0;font-size:20px;">Customer</h2>
-                    <div id="zvActiveCustMeta" style="font-size:12px;color:#9ca3af;"></div>
-                  </div>
-                  <div style="display:flex;gap:8px;">
-                    <button id="zvToggleAllBtn" style="padding:8px 12px;border-radius:8px;border:1px solid #eab308;background:transparent;color:#eab308;font-weight:700;cursor:pointer;">Hide / Show Passwords</button>
-                    <button id="zvDelCustBtn" style="padding:8px 12px;border-radius:8px;border:1px solid #7f1d1d;background:transparent;color:#f87171;cursor:pointer;">Delete Customer</button>
-                  </div>
-                </div>
-
-                <div style="background:#0c0f16;border:1px solid #222738;border-radius:12px;padding:14px;margin-bottom:16px;">
-                  <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Add New Password / File</div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:8px;">
-                    <input id="zvFileTitle" placeholder="Site / File Name" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#121520;color:#fff;" />
-                    <input id="zvFileUser" placeholder="Username / Email" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#121520;color:#fff;" />
-                    <input id="zvFilePass" type="password" placeholder="Password" style="padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#121520;color:#fff;" />
-                    <input id="zvFileUpload" type="file" style="padding:7px;border-radius:8px;border:1px solid #2f364b;background:#121520;color:#cbd5e1;font-size:12px;" />
-                  </div>
-                  <textarea id="zvFileContent" rows="2" placeholder="Notes / extra details (optional)..." style="width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;border:1px solid #2f364b;background:#121520;color:#fff;margin-bottom:8px;"></textarea>
-                  <button id="zvAddFileBtn" style="padding:9px 16px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Save Password</button>
-                </div>
-
-                <input id="zvFileSearch" placeholder="Search saved passwords..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;margin-bottom:12px;" />
-                <div id="zvFilesList" style="display:grid;gap:10px;"></div>
-              </div>
+            <div class="row">
+              <button id="zvToggleAllBtn" class="btn-dark" style="border-color:#eab308;color:#eab308;">Hide / Show Passwords</button>
+              <button id="zvDelCustBtn" class="btn-danger">Delete Customer</button>
             </div>
           </div>
+
+          <div class="file-card" style="margin-bottom:16px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:10px;">Add New Password / File</div>
+            <div class="form-grid">
+              <input id="zvFileTitle" placeholder="Site / File Name" />
+              <input id="zvFileUser" placeholder="Username / Email" />
+              <input id="zvFilePass" type="password" placeholder="Password" />
+              <input id="zvFileUpload" type="file" style="padding:8px;font-size:12px;" />
+            </div>
+            <textarea id="zvFileContent" rows="2" placeholder="Notes / extra details (optional)..."></textarea>
+            <button id="zvAddFileBtn" class="btn-primary">Save Password</button>
+          </div>
+
+          <input id="zvFileSearch" placeholder="Search saved passwords..." />
+          <div id="zvFilesList"></div>
         </div>
       </div>
-    `;
+    </div>
+  </div>
 
-    const logout = (note = "Logged out.") => {
-      sessionStorage.removeItem(SESSION_KEY);
-      localStorage.removeItem(SESSION_KEY);
-      state.currentUser = "";
-      state.aesKey = null;
-      state.data = { customers: [] };
-      setMsg(note);
-      render();
+  <script>
+  (() => {
+    const enc = new TextEncoder();
+    const dec = new TextDecoder();
+    const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const $ = (id) => document.getElementById(id);
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", enc.encode(text));
+      return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function deriveAesKey(masterPass, saltB64) {
+      const baseKey = await crypto.subtle.importKey("raw", enc.encode(masterPass), "PBKDF2", false, ["deriveKey"]);
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: unb64(saltB64), iterations: 120000, hash: "SHA-256" },
+        baseKey,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+    async function encryptJson(key, obj) {
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, enc.encode(JSON.stringify(obj)));
+      return { iv: b64(iv), ct: b64(ct) };
+    }
+    async function decryptJson(key, payload) {
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(payload.iv) }, key, unb64(payload.ct));
+      return JSON.parse(dec.decode(pt));
+    }
+
+    const USERS_KEY = "zv_accounts_v2";
+    const loadUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); } catch { return {}; } };
+    const saveUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+
+    const state = {
+      authMode: "login",
+      currentUser: "",
+      aesKey: null,
+      activeCustomerId: "",
+      data: { customers: [] },
+      revealAll: true
     };
 
-    const render = () => {
+    const userKey = (suffix) => "zv_v2_" + state.currentUser.toLowerCase() + "_" + suffix;
+    const hasMaster = () => Boolean(state.currentUser && localStorage.getItem(userKey("salt")) && localStorage.getItem(userKey("master_hash")));
+
+    function setMsg(text, isErr = false) {
+      $("zvMsg").textContent = text;
+      $("zvMsg").style.color = isErr ? "#f87171" : "#4ade80";
+    }
+
+    function ensureDefaultCustomer() {
+      if (!Array.isArray(state.data.customers) || !state.data.customers.length) {
+        state.data.customers = [{ id: "cust-default", name: "Default Customer", company: "", files: [] }];
+      }
+      if (!state.activeCustomerId || !state.data.customers.some(c => c.id === state.activeCustomerId)) {
+        state.activeCustomerId = state.data.customers[0].id;
+      }
+    }
+
+    async function saveVaultData() {
+      ensureDefaultCustomer();
+      if (!state.aesKey) return;
+      const payload = await encryptJson(state.aesKey, state.data);
+      localStorage.setItem(userKey("blob"), JSON.stringify(payload));
+      localStorage.setItem(userKey("active_cust"), state.activeCustomerId);
+    }
+
+    async function loadVaultData() {
+      const raw = localStorage.getItem(userKey("blob"));
+      if (!raw) {
+        state.data = { customers: [{ id: "cust-default", name: "Default Customer", company: "", files: [] }] };
+        state.activeCustomerId = "cust-default";
+        await saveVaultData();
+        return;
+      }
+      state.data = await decryptJson(state.aesKey, JSON.parse(raw));
+      state.activeCustomerId = localStorage.getItem(userKey("active_cust")) || "";
+      ensureDefaultCustomer();
+    }
+
+    const getActiveCustomer = () => {
+      ensureDefaultCustomer();
+      return state.data.customers.find(c => c.id === state.activeCustomerId) || state.data.customers[0];
+    };
+
+    function render() {
       const loggedIn = Boolean(state.currentUser);
       const unlocked = Boolean(state.aesKey);
 
-      document.getElementById("zvAuthBox").style.display = loggedIn ? "none" : "block";
-      document.getElementById("zvMasterBox").style.display = (loggedIn && !unlocked) ? "block" : "none";
-      document.getElementById("zvWorkspace").style.display = (loggedIn && unlocked) ? "block" : "none";
-      document.getElementById("zvLockBtn").style.display = unlocked ? "inline-block" : "none";
-      document.getElementById("zvLogoutBtn").style.display = loggedIn ? "inline-block" : "none";
-      document.getElementById("zvBadge").textContent = loggedIn ? (state.currentUser + (unlocked ? " · Unlocked" : " · Locked")) : "";
+      $("zvAuthBox").classList.toggle("hide", loggedIn);
+      $("zvMasterBox").classList.toggle("hide", !(loggedIn && !unlocked));
+      $("zvWorkspace").classList.toggle("hide", !(loggedIn && unlocked));
+      $("zvLockBtn").classList.toggle("hide", !unlocked);
+      $("zvLogoutBtn").classList.toggle("hide", !loggedIn);
+      $("zvBadge").textContent = loggedIn ? (state.currentUser + (unlocked ? " · Unlocked" : " · Locked")) : "";
 
       const isReg = state.authMode === "register";
-      document.getElementById("zvTabLogin").style.background = isReg ? "#0a0c12" : "#eab308";
-      document.getElementById("zvTabLogin").style.color = isReg ? "#cbd5e1" : "#111";
-      document.getElementById("zvTabRegister").style.background = isReg ? "#eab308" : "#0a0c12";
-      document.getElementById("zvTabRegister").style.color = isReg ? "#111" : "#cbd5e1";
-      document.getElementById("zvAuthTitle").textContent = isReg ? "Create User Account" : "User Login";
-      document.getElementById("zvAuthDesc").textContent = isReg
-        ? "Naya user account banao. Uske baad Master Password set hoga."
-        : "Apne user account se login karo.";
-      document.getElementById("zvAuthSubmitBtn").textContent = isReg ? "Create Account & Continue" : "Login";
+      $("zvTabLogin").className = isReg ? "btn-dark" : "btn-primary";
+      $("zvTabRegister").className = isReg ? "btn-primary" : "btn-dark";
+      $("zvAuthTitle").textContent = isReg ? "Create User Account" : "User Login";
+      $("zvAuthDesc").textContent = isReg ? "Naya user account banao. Uske baad Master Password set hoga." : "Apne email aur password se login karo.";
+      $("zvAuthSubmitBtn").textContent = isReg ? "Create Account & Continue" : "Login";
 
       if (loggedIn && !unlocked) {
-        const isExisting = hasMasterForUser();
-        document.getElementById("zvMasterTitle").textContent = isExisting ? "Enter Master Password" : "Create Master Password";
-        document.getElementById("zvMasterDesc").textContent = isExisting
+        const existing = hasMaster();
+        $("zvMasterTitle").textContent = existing ? "Enter Master Password" : "Create Master Password";
+        $("zvMasterDesc").textContent = existing
           ? "User (" + state.currentUser + ") ka Master Password daalo."
           : "User (" + state.currentUser + ") ke liye pehli baar Master Password banao.";
-        document.getElementById("zvMasterConfirm").style.display = isExisting ? "none" : "block";
-        document.getElementById("zvMasterSubmitBtn").textContent = isExisting ? "Unlock Vault" : "Save Master Password & Open Vault";
+        $("zvMasterConfirm").classList.toggle("hide", existing);
+        $("zvMasterSubmitBtn").textContent = existing ? "Unlock Vault" : "Save Master Password & Open Vault";
       }
 
       if (!loggedIn || !unlocked) return;
 
       ensureDefaultCustomer();
-      document.getElementById("zvCustList").innerHTML = state.data.customers.map(c => {
+      $("zvCustList").innerHTML = state.data.customers.map(c => {
         const active = c.id === state.activeCustomerId;
-        return `
-          <button data-cid="${esc(c.id)}" style="text-align:left;padding:10px;border-radius:9px;border:1px solid ${active ? "#eab308" : "#262c3d"};background:${active ? "#1c2233" : "#0c0f16"};color:#fff;cursor:pointer;">
-            <div style="font-weight:700;font-size:13px;">${esc(c.name)}</div>
-            <div style="font-size:11px;color:#9ca3af;">${esc(c.company || "Client")} · ${(c.files || []).length} items</div>
-          </button>
-        `;
+        return `<button data-cid="${esc(c.id)}" class="cust-btn ${active ? "active" : ""}">
+          <div style="font-weight:700;font-size:13px;">${esc(c.name)}</div>
+          <div style="font-size:11px;color:#9ca3af;">${esc(c.company || "Client")} · ${(c.files || []).length} items</div>
+        </button>`;
       }).join("");
 
       const cust = getActiveCustomer();
-      document.getElementById("zvActiveCustTitle").textContent = cust.name;
-      document.getElementById("zvActiveCustMeta").textContent = (cust.company ? cust.company + " · " : "") + (cust.files || []).length + " saved items";
+      $("zvActiveCustTitle").textContent = cust.name;
+      $("zvActiveCustMeta").textContent = (cust.company ? cust.company + " · " : "") + (cust.files || []).length + " saved items";
 
-      const q = (document.getElementById("zvFileSearch")?.value || "").toLowerCase();
+      const q = ($("zvFileSearch").value || "").toLowerCase();
       const files = (cust.files || []).filter(f =>
         (f.title || "").toLowerCase().includes(q) ||
         (f.username || "").toLowerCase().includes(q) ||
         (f.content || "").toLowerCase().includes(q)
       );
 
-      const filesEl = document.getElementById("zvFilesList");
-      if (!files.length) {
-        filesEl.innerHTML = `<div style="color:#9ca3af;font-size:13px;padding:14px;background:#0c0f16;border-radius:10px;">Abhi koi password saved nahi hai. Upar se add karo.</div>`;
-        return;
-      }
-
-      filesEl.innerHTML = files.map(f => `
-        <div style="background:#0c0f16;border:1px solid #222738;border-radius:12px;padding:14px;">
-          <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+      $("zvFilesList").innerHTML = files.length ? files.map(f => `
+        <div class="file-card">
+          <div class="row between">
             <div>
               <div style="font-weight:700;font-size:15px;">${esc(f.title || "Untitled")}</div>
               <div style="font-size:12px;color:#9ca3af;">User: ${esc(f.username || "-")}</div>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button data-fid="${esc(f.id)}" data-act="copyPass" style="padding:6px 10px;border-radius:7px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Copy Password</button>
-              <button data-fid="${esc(f.id)}" data-act="delete" style="padding:6px 10px;border-radius:7px;border:1px solid #7f1d1d;background:transparent;color:#f87171;cursor:pointer;">Delete</button>
+            <div class="row">
+              <button data-fid="${esc(f.id)}" data-act="copyPass" class="btn-primary">Copy Password</button>
+              <button data-fid="${esc(f.id)}" data-act="delete" class="btn-danger">Delete</button>
             </div>
           </div>
-          <div style="margin-top:10px;padding:10px;border-radius:8px;background:#121520;font-size:12px;white-space:pre-wrap;color:#e5e7eb;">
+          <div class="secret-box">
             <div><strong>Password:</strong> ${state.revealAll ? esc(f.password || "") : "••••••••"}</div>
             ${f.content ? `<div style="margin-top:6px;"><strong>Notes / File:</strong>\n${esc(f.content)}</div>` : ""}
           </div>
         </div>
-      `).join("");
-    };
+      `).join("") : `<div class="file-card sub">Abhi koi password saved nahi hai. Upar se add karo.</div>`;
+    }
 
-    document.getElementById("zvTabLogin").onclick = () => { state.authMode = "login"; setMsg(""); render(); };
-    document.getElementById("zvTabRegister").onclick = () => { state.authMode = "register"; setMsg(""); render(); };
+    function logout(msg = "Logged out.") {
+      state.currentUser = "";
+      state.aesKey = null;
+      state.data = { customers: [] };
+      $("zvAuthPass").value = "";
+      $("zvMasterInput").value = "";
+      $("zvMasterConfirm").value = "";
+      setMsg(msg);
+      render();
+    }
 
-    document.getElementById("zvAuthSubmitBtn").onclick = async () => {
-      const email = document.getElementById("zvAuthEmail").value.trim().toLowerCase();
-      const pass = document.getElementById("zvAuthPass").value;
+    $("zvTabLogin").onclick = () => { state.authMode = "login"; setMsg(""); render(); };
+    $("zvTabRegister").onclick = () => { state.authMode = "register"; setMsg(""); render(); };
+
+    $("zvAuthSubmitBtn").onclick = async () => {
+      const email = $("zvAuthEmail").value.trim().toLowerCase();
+      const pass = $("zvAuthPass").value;
       if (!email || !email.includes("@")) return setMsg("Valid email daalo.", true);
-      if (!pass || pass.length < 6) return setMsg("Account password kam se kam 6 chars ka hona chahiye.", true);
+      if (!pass || pass.length < 6) return setMsg("Password kam se kam 6 chars ka hona chahiye.", true);
 
       const users = loadUsers();
       if (state.authMode === "register") {
         if (users[email]) return setMsg("Yeh email pehle se registered hai. Login tab use karo.", true);
         const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-        const passHash = await sha256Hex(salt + ":" + pass);
-        users[email] = { salt, passHash };
+        users[email] = { salt, passHash: await sha256Hex(salt + ":" + pass) };
         saveUsers(users);
         state.currentUser = email;
         state.aesKey = null;
@@ -366,47 +329,40 @@
       } else {
         const acct = users[email];
         if (!acct) return setMsg("Account nahi mila. Pehle Create Account tab se banao.", true);
-        const passHash = await sha256Hex(acct.salt + ":" + pass);
-        if (passHash !== acct.passHash) return setMsg("Galat account password.", true);
+        if ((await sha256Hex(acct.salt + ":" + pass)) !== acct.passHash) return setMsg("Galat password.", true);
         state.currentUser = email;
         state.aesKey = null;
         setMsg("Login successful! Ab Master Password daalo.");
       }
-      document.getElementById("zvMasterInput").value = "";
-      document.getElementById("zvMasterConfirm").value = "";
       render();
     };
 
-    document.getElementById("zvLogoutBtn").onclick = () => logout("Logged out. Doosre user se login kar sakte ho.");
-    document.getElementById("zvMasterLogoutBtn").onclick = () => logout("Logged out.");
-
-    document.getElementById("zvLockBtn").onclick = () => {
+    $("zvLogoutBtn").onclick = () => logout("Logged out.");
+    $("zvMasterLogoutBtn").onclick = () => logout("Logged out.");
+    $("zvLockBtn").onclick = () => {
       state.aesKey = null;
-      document.getElementById("zvMasterInput").value = "";
-      setMsg("Vault locked. Dobara access ke liye Master Password daalo.");
+      $("zvMasterInput").value = "";
+      setMsg("Vault locked. Dobara Master Password daalo.");
       render();
     };
 
-    document.getElementById("zvMasterSubmitBtn").onclick = async () => {
-      const master = document.getElementById("zvMasterInput").value;
-      const confirmPass = document.getElementById("zvMasterConfirm").value;
+    $("zvMasterSubmitBtn").onclick = async () => {
+      const master = $("zvMasterInput").value;
+      const confirmPass = $("zvMasterConfirm").value;
       if (!master || master.length < 6) return setMsg("Master password kam se kam 6 chars ka hona chahiye.", true);
-
       try {
-        if (!hasMasterForUser()) {
+        if (!hasMaster()) {
           if (master !== confirmPass) return setMsg("Master password aur Confirm password match nahi kar rahe.", true);
           const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-          const hash = await sha256Hex(salt + ":" + master);
           localStorage.setItem(userKey("salt"), salt);
-          localStorage.setItem(userKey("master_hash"), hash);
+          localStorage.setItem(userKey("master_hash"), await sha256Hex(salt + ":" + master));
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
           setMsg("Master password set ho gaya!");
         } else {
           const salt = localStorage.getItem(userKey("salt"));
           const savedHash = localStorage.getItem(userKey("master_hash"));
-          const hash = await sha256Hex(salt + ":" + master);
-          if (hash !== savedHash) return setMsg("Galat Master Password!", true);
+          if ((await sha256Hex(salt + ":" + master)) !== savedHash) return setMsg("Galat Master Password!", true);
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
           setMsg("Vault unlocked!");
@@ -418,21 +374,21 @@
       }
     };
 
-    document.getElementById("zvAddCustBtn").onclick = async () => {
-      const name = document.getElementById("zvNewCustName").value.trim();
-      const company = document.getElementById("zvNewCustCompany").value.trim();
+    $("zvAddCustBtn").onclick = async () => {
+      const name = $("zvNewCustName").value.trim();
+      const company = $("zvNewCustCompany").value.trim();
       if (!name) return setMsg("Customer name daalo.", true);
       const cust = { id: "cust_" + Date.now(), name, company, files: [] };
       state.data.customers.push(cust);
       state.activeCustomerId = cust.id;
-      document.getElementById("zvNewCustName").value = "";
-      document.getElementById("zvNewCustCompany").value = "";
+      $("zvNewCustName").value = "";
+      $("zvNewCustCompany").value = "";
       await saveVaultData();
       setMsg("Customer added: " + name);
       render();
     };
 
-    document.getElementById("zvCustList").onclick = (e) => {
+    $("zvCustList").onclick = (e) => {
       const btn = e.target.closest("[data-cid]");
       if (!btn) return;
       state.activeCustomerId = btn.dataset.cid;
@@ -440,7 +396,7 @@
       render();
     };
 
-    document.getElementById("zvDelCustBtn").onclick = async () => {
+    $("zvDelCustBtn").onclick = async () => {
       if (state.data.customers.length <= 1) return setMsg("Kam se kam 1 customer rehna chahiye.", true);
       const cust = getActiveCustomer();
       state.data.customers = state.data.customers.filter(c => c.id !== cust.id);
@@ -450,19 +406,15 @@
       render();
     };
 
-    document.getElementById("zvToggleAllBtn").onclick = () => {
-      state.revealAll = !state.revealAll;
-      render();
-    };
+    $("zvToggleAllBtn").onclick = () => { state.revealAll = !state.revealAll; render(); };
 
-    document.getElementById("zvAddFileBtn").onclick = async () => {
+    $("zvAddFileBtn").onclick = async () => {
       const cust = getActiveCustomer();
-      const title = document.getElementById("zvFileTitle").value.trim();
-      const username = document.getElementById("zvFileUser").value.trim();
-      const password = document.getElementById("zvFilePass").value;
-      let content = document.getElementById("zvFileContent").value;
-      const fileInput = document.getElementById("zvFileUpload");
-
+      const title = $("zvFileTitle").value.trim();
+      const username = $("zvFileUser").value.trim();
+      const password = $("zvFilePass").value;
+      let content = $("zvFileContent").value;
+      const fileInput = $("zvFileUpload");
       if (fileInput.files && fileInput.files[0]) {
         const text = await fileInput.files[0].text().catch(() => "");
         content = (content ? content + "\n\n" : "") + "--- " + fileInput.files[0].name + " ---\n" + text;
@@ -473,31 +425,26 @@
       cust.files.unshift({
         id: "file_" + Date.now(),
         title: title || (fileInput.files?.[0]?.name || "Untitled"),
-        username,
-        password,
-        content
+        username, password, content
       });
-
-      document.getElementById("zvFileTitle").value = "";
-      document.getElementById("zvFileUser").value = "";
-      document.getElementById("zvFilePass").value = "";
-      document.getElementById("zvFileContent").value = "";
+      $("zvFileTitle").value = "";
+      $("zvFileUser").value = "";
+      $("zvFilePass").value = "";
+      $("zvFileContent").value = "";
       fileInput.value = "";
-
       await saveVaultData();
       setMsg("Saved under " + cust.name);
       render();
     };
 
-    document.getElementById("zvFileSearch").oninput = render;
+    $("zvFileSearch").oninput = render;
 
-    document.getElementById("zvFilesList").onclick = async (e) => {
+    $("zvFilesList").onclick = async (e) => {
       const btn = e.target.closest("button[data-act]");
       if (!btn) return;
       const cust = getActiveCustomer();
       const file = (cust.files || []).find(x => x.id === btn.dataset.fid);
       if (!file) return;
-
       if (btn.dataset.act === "copyPass") {
         await navigator.clipboard.writeText(file.password || "");
         setMsg("Password copied: " + file.title);
@@ -509,15 +456,8 @@
       }
     };
 
-    // Always start at Login screen on fresh page load (no auto-session bypass)
-    sessionStorage.removeItem(SESSION_KEY);
-    localStorage.removeItem(SESSION_KEY);
     render();
-  }
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mount);
-  else mount();
-})();
-</script>
+  })();
+  </script>
 </body>
 </html>
