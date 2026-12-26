@@ -56,7 +56,7 @@
   </main>
   <script src="/app.js"></script>
 
-<script id="zv-email-master-vault">
+<script id="zv-multi-user-vault">
 (() => {
   const enc = new TextEncoder();
   const dec = new TextDecoder();
@@ -92,8 +92,21 @@
     return JSON.parse(dec.decode(pt));
   }
 
+  const USERS_KEY = "zv_accounts_v1";
+  const SESSION_KEY = "zv_active_user_v1";
+
+  function loadUsers() {
+    try { return JSON.parse(localStorage.getItem(USERS_KEY) || "{}"); }
+    catch { return {}; }
+  }
+
+  function saveUsers(users) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
   const state = {
-    email: "",
+    authMode: "login",
+    currentUser: "",
     aesKey: null,
     activeCustomerId: "",
     data: { customers: [] },
@@ -101,12 +114,12 @@
   };
 
   function userKey(suffix) {
-    return "zv_u_" + state.email.toLowerCase() + "_" + suffix;
+    return "zv_u_" + state.currentUser.toLowerCase() + "_" + suffix;
   }
 
-  function hasMasterForEmail() {
+  function hasMasterForUser() {
     return Boolean(
-      state.email &&
+      state.currentUser &&
       localStorage.getItem(userKey("salt")) &&
       localStorage.getItem(userKey("master_hash"))
     );
@@ -160,34 +173,39 @@
         <div style="max-width:1060px;margin:0 auto;">
           <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px;">
             <div>
-              <h1 style="margin:0;font-size:24px;font-weight:800;">ZeroVault</h1>
-              <div style="font-size:13px;color:#9ca3af;">Email Login → Master Password → Multi-Customer Password Vault</div>
+              <h1 style="margin:0;font-size:24px;font-weight:800;">ZeroVault · Multi-User</h1>
+              <div style="font-size:13px;color:#9ca3af;">Account Login/Register → Master Password → Multi-Customer Vault</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <span id="zvBadge" style="font-size:12px;color:#eab308;"></span>
-              <button id="zvLockBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #3f3f46;background:#151822;color:#fff;cursor:pointer;">Lock</button>
-              <button id="zvSwitchEmailBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #7f1d1d;background:#151822;color:#f87171;cursor:pointer;">Change Email</button>
+              <button id="zvLockBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #3f3f46;background:#151822;color:#fff;cursor:pointer;">Lock Vault</button>
+              <button id="zvLogoutBtn" style="display:none;padding:8px 12px;border-radius:8px;border:1px solid #7f1d1d;background:#151822;color:#f87171;cursor:pointer;">Logout</button>
             </div>
           </div>
 
           <div id="zvMsg" style="min-height:20px;font-size:13px;margin-bottom:14px;color:#4ade80;"></div>
 
-          <!-- Step 1: Email Login -->
-          <div id="zvEmailBox" style="max-width:440px;margin:40px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:26px;">
-            <h2 style="margin:0 0 6px;font-size:20px;">Login with Email</h2>
-            <p style="margin:0 0 16px;font-size:13px;color:#9ca3af;">Apni email daalo. Agar naya account hai toh Master Password banane ko milega, warna purana Master Password daal kar data access karo.</p>
-            <input id="zvEmailInput" type="email" placeholder="you@example.com" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;font-size:14px;" />
-            <button id="zvEmailNextBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;font-size:14px;">Continue</button>
+          <!-- Step 1: Multi-User Login / Register -->
+          <div id="zvAuthBox" style="max-width:440px;margin:40px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:26px;">
+            <div style="display:flex;gap:8px;margin-bottom:16px;">
+              <button id="zvTabLogin" style="flex:1;padding:9px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Login</button>
+              <button id="zvTabRegister" style="flex:1;padding:9px;border-radius:8px;border:1px solid #334155;background:#0a0c12;color:#cbd5e1;font-weight:700;cursor:pointer;">Create Account</button>
+            </div>
+            <h2 id="zvAuthTitle" style="margin:0 0 6px;font-size:20px;">User Login</h2>
+            <p id="zvAuthDesc" style="margin:0 0 14px;font-size:13px;color:#9ca3af;">Apne user account se login karo.</p>
+            <input id="zvAuthEmail" type="email" placeholder="User Email" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <input id="zvAuthPass" type="password" placeholder="Account Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <button id="zvAuthSubmitBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Login</button>
           </div>
 
-          <!-- Step 2: Create or Enter Master Password -->
+          <!-- Step 2: Per-User Master Password -->
           <div id="zvMasterBox" style="display:none;max-width:440px;margin:40px auto;background:#121520;border:1px solid #262c3d;border-radius:14px;padding:26px;">
             <h2 id="zvMasterTitle" style="margin:0 0 6px;font-size:20px;">Master Password</h2>
             <p id="zvMasterDesc" style="margin:0 0 14px;font-size:13px;color:#9ca3af;"></p>
-            <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;font-size:14px;" />
-            <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password" style="display:none;width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;font-size:14px;" />
-            <button id="zvMasterSubmitBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;font-size:14px;">Unlock Vault</button>
-            <button id="zvBackToEmailBtn" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;cursor:pointer;">← Back to Email</button>
+            <input id="zvMasterInput" type="password" placeholder="Master Password (min 6 chars)" style="width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:10px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <input id="zvMasterConfirm" type="password" placeholder="Confirm Master Password" style="display:none;width:100%;box-sizing:border-box;padding:11px 12px;margin-bottom:14px;border-radius:8px;border:1px solid #2f364b;background:#0a0c12;color:#fff;" />
+            <button id="zvMasterSubmitBtn" style="width:100%;padding:11px;border-radius:8px;border:none;background:#eab308;color:#111;font-weight:700;cursor:pointer;">Unlock Vault</button>
+            <button id="zvMasterLogoutBtn" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid #374151;background:transparent;color:#9ca3af;font-size:12px;cursor:pointer;">Logout User</button>
           </div>
 
           <!-- Step 3: Vault Workspace -->
@@ -234,28 +252,49 @@
       </div>
     `;
 
+    const logout = (note = "Logged out.") => {
+      sessionStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_KEY);
+      state.currentUser = "";
+      state.aesKey = null;
+      state.data = { customers: [] };
+      setMsg(note);
+      render();
+    };
+
     const render = () => {
-      const hasEmail = Boolean(state.email);
+      const loggedIn = Boolean(state.currentUser);
       const unlocked = Boolean(state.aesKey);
 
-      document.getElementById("zvEmailBox").style.display = hasEmail ? "none" : "block";
-      document.getElementById("zvMasterBox").style.display = (hasEmail && !unlocked) ? "block" : "none";
-      document.getElementById("zvWorkspace").style.display = (hasEmail && unlocked) ? "block" : "none";
+      document.getElementById("zvAuthBox").style.display = loggedIn ? "none" : "block";
+      document.getElementById("zvMasterBox").style.display = (loggedIn && !unlocked) ? "block" : "none";
+      document.getElementById("zvWorkspace").style.display = (loggedIn && unlocked) ? "block" : "none";
       document.getElementById("zvLockBtn").style.display = unlocked ? "inline-block" : "none";
-      document.getElementById("zvSwitchEmailBtn").style.display = hasEmail ? "inline-block" : "none";
-      document.getElementById("zvBadge").textContent = hasEmail ? (state.email + (unlocked ? " · Unlocked" : " · Locked")) : "";
+      document.getElementById("zvLogoutBtn").style.display = loggedIn ? "inline-block" : "none";
+      document.getElementById("zvBadge").textContent = loggedIn ? (state.currentUser + (unlocked ? " · Unlocked" : " · Locked")) : "";
 
-      if (hasEmail && !unlocked) {
-        const isExisting = hasMasterForEmail();
+      const isReg = state.authMode === "register";
+      document.getElementById("zvTabLogin").style.background = isReg ? "#0a0c12" : "#eab308";
+      document.getElementById("zvTabLogin").style.color = isReg ? "#cbd5e1" : "#111";
+      document.getElementById("zvTabRegister").style.background = isReg ? "#eab308" : "#0a0c12";
+      document.getElementById("zvTabRegister").style.color = isReg ? "#111" : "#cbd5e1";
+      document.getElementById("zvAuthTitle").textContent = isReg ? "Create User Account" : "User Login";
+      document.getElementById("zvAuthDesc").textContent = isReg
+        ? "Naya user account banao. Uske baad Master Password set hoga."
+        : "Apne user account se login karo.";
+      document.getElementById("zvAuthSubmitBtn").textContent = isReg ? "Create Account & Continue" : "Login";
+
+      if (loggedIn && !unlocked) {
+        const isExisting = hasMasterForUser();
         document.getElementById("zvMasterTitle").textContent = isExisting ? "Enter Master Password" : "Create Master Password";
         document.getElementById("zvMasterDesc").textContent = isExisting
-          ? "Is email (" + state.email + ") ka purana Master Password daalo aur apna data access karo."
-          : "Naya email (" + state.email + ") detect hua hai. Is email ke liye apna Master Password banao.";
+          ? "User (" + state.currentUser + ") ka Master Password daalo."
+          : "User (" + state.currentUser + ") ke liye pehli baar Master Password banao.";
         document.getElementById("zvMasterConfirm").style.display = isExisting ? "none" : "block";
-        document.getElementById("zvMasterSubmitBtn").textContent = isExisting ? "Unlock & Access Data" : "Create Master Password & Open Vault";
+        document.getElementById("zvMasterSubmitBtn").textContent = isExisting ? "Unlock Vault" : "Save Master Password & Open Vault";
       }
 
-      if (!hasEmail || !unlocked) return;
+      if (!loggedIn || !unlocked) return;
 
       ensureDefaultCustomer();
       document.getElementById("zvCustList").innerHTML = state.data.customers.map(c => {
@@ -305,30 +344,41 @@
       `).join("");
     };
 
-    document.getElementById("zvEmailNextBtn").onclick = () => {
-      const email = document.getElementById("zvEmailInput").value.trim().toLowerCase();
-      if (!email || !email.includes("@")) return setMsg("Valid email enter karo.", true);
-      state.email = email;
-      state.aesKey = null;
+    document.getElementById("zvTabLogin").onclick = () => { state.authMode = "login"; setMsg(""); render(); };
+    document.getElementById("zvTabRegister").onclick = () => { state.authMode = "register"; setMsg(""); render(); };
+
+    document.getElementById("zvAuthSubmitBtn").onclick = async () => {
+      const email = document.getElementById("zvAuthEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("zvAuthPass").value;
+      if (!email || !email.includes("@")) return setMsg("Valid email daalo.", true);
+      if (!pass || pass.length < 6) return setMsg("Account password kam se kam 6 chars ka hona chahiye.", true);
+
+      const users = loadUsers();
+      if (state.authMode === "register") {
+        if (users[email]) return setMsg("Yeh email pehle se registered hai. Login tab use karo.", true);
+        const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+        const passHash = await sha256Hex(salt + ":" + pass);
+        users[email] = { salt, passHash };
+        saveUsers(users);
+        state.currentUser = email;
+        state.aesKey = null;
+        setMsg("Account ban gaya! Ab Master Password set karo.");
+      } else {
+        const acct = users[email];
+        if (!acct) return setMsg("Account nahi mila. Pehle Create Account tab se banao.", true);
+        const passHash = await sha256Hex(acct.salt + ":" + pass);
+        if (passHash !== acct.passHash) return setMsg("Galat account password.", true);
+        state.currentUser = email;
+        state.aesKey = null;
+        setMsg("Login successful! Ab Master Password daalo.");
+      }
       document.getElementById("zvMasterInput").value = "";
       document.getElementById("zvMasterConfirm").value = "";
-      setMsg(hasMasterForEmail() ? "Welcome back! Apna Master Password daalo." : "Naya email! Pehle Master Password banao.");
       render();
     };
 
-    document.getElementById("zvBackToEmailBtn").onclick = () => {
-      state.email = "";
-      state.aesKey = null;
-      setMsg("");
-      render();
-    };
-
-    document.getElementById("zvSwitchEmailBtn").onclick = () => {
-      state.email = "";
-      state.aesKey = null;
-      setMsg("Logged out. Doosra email daal sakte ho.");
-      render();
-    };
+    document.getElementById("zvLogoutBtn").onclick = () => logout("Logged out. Doosre user se login kar sakte ho.");
+    document.getElementById("zvMasterLogoutBtn").onclick = () => logout("Logged out.");
 
     document.getElementById("zvLockBtn").onclick = () => {
       state.aesKey = null;
@@ -340,10 +390,10 @@
     document.getElementById("zvMasterSubmitBtn").onclick = async () => {
       const master = document.getElementById("zvMasterInput").value;
       const confirmPass = document.getElementById("zvMasterConfirm").value;
-      if (!master || master.length < 6) return setMsg("Master password kam se kam 6 characters ka hona chahiye.", true);
+      if (!master || master.length < 6) return setMsg("Master password kam se kam 6 chars ka hona chahiye.", true);
 
       try {
-        if (!hasMasterForEmail()) {
+        if (!hasMasterForUser()) {
           if (master !== confirmPass) return setMsg("Master password aur Confirm password match nahi kar rahe.", true);
           const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
           const hash = await sha256Hex(salt + ":" + master);
@@ -351,15 +401,15 @@
           localStorage.setItem(userKey("master_hash"), hash);
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
-          setMsg("Master password set ho gaya! Ab passwords save kar sakte ho.");
+          setMsg("Master password set ho gaya!");
         } else {
           const salt = localStorage.getItem(userKey("salt"));
           const savedHash = localStorage.getItem(userKey("master_hash"));
           const hash = await sha256Hex(salt + ":" + master);
-          if (hash !== savedHash) return setMsg("Galat Master Password! Is email ke liye wahi password daalo jo pehle banaya tha.", true);
+          if (hash !== savedHash) return setMsg("Galat Master Password!", true);
           state.aesKey = await deriveAesKey(master, salt);
           await loadVaultData();
-          setMsg("Vault unlocked! Tumhara saved data load ho gaya.");
+          setMsg("Vault unlocked!");
         }
         render();
       } catch (e) {
@@ -459,6 +509,9 @@
       }
     };
 
+    // Always start at Login screen on fresh page load (no auto-session bypass)
+    sessionStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(SESSION_KEY);
     render();
   }
 
